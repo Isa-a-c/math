@@ -8,7 +8,11 @@ const EQUATIONS = [
   { id: 'wave', label: '파동 방정식', tex: 'u_{tt} = c^2 u_{xx}', role: '초기 변위 f(x) = u(x, 0)' },
   { id: 'heat', label: '열 방정식', tex: 'u_t = c^2 u_{xx}', role: '초기 온도 f(x) = u(x, 0)' },
   { id: 'laplace', label: '라플라스 (정상 상태)', tex: 'u_{xx} + u_{yy} = 0', role: '위쪽 변의 온도 f(x)' },
+  { id: 'complex', label: '복소수와 복소함수', unit: 'complex', role: '복소수·복소함수' },   // 13장: 방정식 줄에는 보이지 않고 '단원' 줄에서 고릅니다.
 ];
+/** 단원: 11–12장(방정식 × 영역)과 13장(주제를 바로 고름). */
+const UNITS = [['pde', 'Fourier·편미분방정식 (11–12장)'], ['complex', '복소함수 (13장)']];
+const unitOf = p => EQUATIONS.find(e => e.id === p.eq)?.unit ?? 'pde';
 const DOMAINS = [
   { id: 'periodic', label: '주기 (−L, L)', where: '한 주기 −L < x < L', lLabel: '반주기 L (주기 2L)', why: '주기 영역은 함수 전개에만 씁니다.' },
   { id: 'interval', label: '구간 (0, L)', where: '0 < x < L', lLabel: '길이 L', sides: [['left', 'x = 0 끝'], ['right', 'x = L 끝']] },
@@ -19,6 +23,11 @@ const DOMAINS = [
     sides: [['right', '가장자리 r = R']], vars: [['r', 'x'], ['R', 'L']] },
   { id: 'sphere', label: '구 (Legendre)', where: '−1 < x < 1 (구에서는 x = cos φ)', fixedL: 1, why: '구는 Fourier–Legendre 급수와 구의 전위(라플라스 방정식)에 있습니다.',
     sides: [['right', '전위를 구할 곳']], vars: [['phi', 'acos(x)']] },
+  // 13장의 주제(단원 '복소함수'에서 고름)
+  { id: 'carith', label: '복소수의 연산', unit: 'complex', why: '13장 주제입니다.' },
+  { id: 'croot', label: '극형식·거듭제곱근', unit: 'complex', why: '13장 주제입니다.' },
+  { id: 'cmap', label: '복소함수와 사상', unit: 'complex', why: '13장 주제입니다.' },
+  { id: 'ccr', label: 'Cauchy–Riemann', unit: 'complex', why: '13장 주제입니다.' },
 ];
 /** 경계 조건을 담는 문제의 칸입니다. 어느 칸을 고르게 할지는 영역(sides)과 주제(ends)가 정합니다. */
 const SIDE_KEYS = ['left', 'right', 'bottom', 'top'];

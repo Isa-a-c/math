@@ -21,6 +21,7 @@ const DEFAULTS = {
   mAng: 0, angular: false,                                 // 원판의 각 방향 차수 m(처음 모양 f(r)cos mθ). angular는 주제가 정합니다.
   b: '1', h: 'y<b/2 ? y : b-y', M: 8,                     // 막: 세로 길이 b, 처음 모양의 y 방향 h(y), 모드 수
   xMin: '', xMax: '', yMin: '', yMax: '', tEndWave: '', tEndHeat: '',      // 비우면 자동
+  fz: 'z^2', z1: '3+4i', z2: '1-2i', zr: '1+i', nRoot: 5, cR: '2', cGrid: 'rect',   // 13장: 복소함수 f(z), 복소수, 거듭제곱근 차수, 보는 범위, 격자
 };
 const SHEET = { title: '공업수학 예제', subtitle: '', concept: true, graph: true, solution: true, student: false, space: '8' };
 const copy = v => JSON.parse(JSON.stringify(v));
@@ -143,6 +144,11 @@ function integralModel(f, X, wMax) {
   return { X, wMax, ws, A, B, recon, f, edge, span: hi - lo, yr: [lo - .2 * (hi - lo || 1), hi + .2 * (hi - lo || 1)] };
 }
 function compute(cfg) {
+  if (cfg.prob?.eq === 'complex') {   // 13장: 실수 함수 f(x)와 급수가 없습니다. 급수 자리는 빈 모델로 둡니다.
+    const R = { L: 1, f: () => 0, N: cfg.N, series: { jumps: [], span: 1, a: [], b: [], a0: 0 }, view: { x: null, y: null } };
+    for (const mod of MODULES) if (cfg.on[mod.id] && mod.compute) mod.compute(cfg, R, {});
+    return R;
+  }
   const L = domainL(cfg) ?? positive(cfg, 'L', 'L'), f = fnOf(cfg, 'f', '함수 f(x)', L), N = cfg.N;
   const R = { L, f, N, series: seriesOf(cfg, f, L) };
   R.view = { x: rangeOf(cfg, 'xMin', 'xMax', '그래프 가로 범위', L), y: rangeOf(cfg, 'yMin', 'yMax', '그래프 세로 범위', L) };

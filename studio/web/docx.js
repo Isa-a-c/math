@@ -45,7 +45,7 @@ const TEX_UNKNOWN = new Set();
 const TEX_SYMBOL = { pi: 'π', alpha: 'α', beta: 'β', gamma: 'γ', lambda: 'λ', theta: 'θ', omega: 'ω', sigma: 'σ', phi: 'φ', varphi: 'φ', mu: 'μ', rho: 'ρ', tau: 'τ', Delta: 'Δ',
   infty: '∞', le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠', approx: '≈', cdot: '·', times: '×', to: '→', pm: '±', partial: '∂', nabla: '∇', ldots: '…', cdots: '⋯', dots: '…' };
 const TEX_SPACE = { ',': ' ', ';': ' ', ' ': ' ', quad: ' ', qquad: '  ' };
-const TEX_FUNCTIONS = ['sin', 'cos', 'tan', 'exp', 'ln', 'log', 'sinh', 'cosh', 'tanh', 'sign', 'abs', 'step', 'sqrt', 'max', 'min', 'lim', 'arctan'];
+const TEX_FUNCTIONS = ['sin', 'cos', 'tan', 'exp', 'ln', 'log', 'sinh', 'cosh', 'tanh', 'sign', 'abs', 'step', 'sqrt', 'max', 'min', 'lim', 'arctan', 'arg', 'Arg', 'Ln', 'Re', 'Im'];
 /** LaTeX와 비슷한 수식 표기를 수식 조각으로 바꿉니다: a_n, x^2, \frac{a}{b}, \int_{a}^{b}, \sum_{n=1}^{\infty}, \sqrt{x}, \pi, \cos x, \text{글}. */
 function tex(src) {
   const toks = String(src).replace(/''/g, '″').replace(/'/g, '′').match(/\\[A-Za-z]+|\\[^A-Za-z]|[A-Za-z]+|\d+(?:\.\d+)?|[가-힣]+(?:\s+[가-힣]+)*|\s+|./g) ?? [];
@@ -80,6 +80,11 @@ function tex(src) {
       if (name in TEX_SPACE) return U(TEX_SPACE[name]);
       if (name === 'frac') { const a = arg(); return frac(a, arg()); }
       if (name === 'sqrt') return root(arg());
+      if (name === 'bar' || name === 'overline') {   // 켤레 z̄: 글자마다 윗줄(결합 문자)
+        let raw = '';
+        if (peek() === '{') { i++; while (i < toks.length && toks[i] !== '}') raw += toks[i++]; i++; } else raw = toks[i++] ?? '';
+        return T(raw.split('').map(ch => ch + '\u0304').join(''));
+      }
       if (name === 'text' || name === 'mathrm') {
         if (peek() !== '{') return U('');
         i++;

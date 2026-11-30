@@ -165,6 +165,29 @@ window.STUDIO_SELFTEST = () => {
     prob('right', 'outside'); check(recipe().includes('구 밖') && near(S.R.sphere.u(2, 1), S.R.sphere.c.reduce((s, c, n) => s + c / 2 ** (n + 1), 0), 1e-12) && near(S.R.sphere.c[3], -7 / 16, 1e-6) && summary(S.good, S.R).some(([, t]) => t.includes('R</i>/<i>r')), '구 밖의 전위: (R/r)ⁿ⁺¹');
     set({ f: 'cos(phi)^2' }); check($('err').hidden && near(S.R.sphere.c[0], 1 / 3, 1e-6) && near(S.R.f(.5), .25, 1e-12), '구에서 phi로 입력: cos²φ = x²');
     prob('eq', 'none'); prob('domain', 'interval'); check(S.cfg.f === 'cos(acos(x))^2' && $('status').textContent.includes('acos(x)'), '구에서 다른 영역으로 가면 phi를 acos(x)로 바꿈'); }
+  // 13장: 복소수와 복소함수
+  { const cv = (s, z = [0, 0]) => compileC(s).fn(z), nz = (a, b, t = 1e-12) => cabs(csub(a, b)) < t;
+    check(nz(cv('exp(i*pi)'), [-1, 0]) && nz(cv('(1+i)^2'), [0, 2]) && nz(cv('iz', [1, 2]), [-2, 1]) && nz(cv('2z+3i', [1, 2]), [2, 7]) && nz(cv('Ln(-1)'), [0, PI]) && nz(cv('sqrt(-4)'), [0, 2])
+      && nz(cv('sin(z)', [1, 2]), [Math.sin(1) * Math.cosh(2), Math.cos(1) * Math.sinh(2)]) && (() => { try { compileC('q+1'); return false; } catch (e) { return e.message.includes("'q'"); } })(),
+      '복소 수식: e^(iπ) = −1, (1+i)² = 2i, iz, 2z+3i, Ln(−1) = iπ, √−4 = 2i, sin z, 모르는 글자 알림');
+    reset({ prob: { eq: 'none', domain: 'periodic' } });
+    prob('unit', 'complex');
+    check(S.cfg.prob.eq === 'complex' && $$('#problem [data-prob="domain"]').length === 4 && !$$('#problem [data-prob="eq"]').length && !$('f_f') && !$('f_L') && !$('f_N') && $('transport').hidden && recipe().includes('13장'), '단원 13장: 방정식·영역 대신 주제 4개, f(x)·L·N 칸 없음');
+    set({ z1: '3+4i', z2: '1-2i' });
+    check(nz(S.R.carith.prod, [11, -2]) && nz(S.R.carith.quot, [-1, 2], 1e-12) && solutionText('carith', S.good, S.R).includes('-1 + 2i') && painted(), '복소수의 연산: (3+4i)(1−2i) = 11 − 2i, (3+4i)/(1−2i) = −1 + 2i');
+    prob('domain', 'croot'); set({ zr: '1+i', nRoot: 3 });
+    check(S.R.croot.roots.every(w => near(cabs(w), 2 ** (1 / 6), 1e-12) && nz(cpow(w, [3, 0]), [1, 1], 1e-12)) && nz(S.R.croot.roots.reduce(cadd, [0, 0]), [0, 0], 1e-12) && solutionText('croot', S.good, S.R).includes('\\frac{\\pi}{4}') && painted(), '1+i의 세제곱근: 크기 2^(1/6), 세제곱하면 1+i, 합 0, Arg = π/4');
+    prob('domain', 'cmap'); set({ fz: 'z^2', cR: '2' });
+    check(S.R.cmap.crit.length === 1 && cabs(S.R.cmap.crit[0]) < 1e-6 && solutionText('cmap', S.good, S.R).includes('x^2 - y^2') && painted(), 'w = z²: u = x² − y², f′ = 0인 점은 원점 하나');
+    stage('color'); check(shown() === 'cdomain' && painted(), '위상 색칠');
+    prob('domain', 'ccr');
+    check(S.R.ccr.analytic && solutionText('ccr', S.good, S.R).includes("f'(z) = u_x + iv_x = 2z") && painted(), 'z²: Cauchy–Riemann 성립, f′(z) = 2z');
+    set({ fz: 'conj(z)' }); check(!S.R.ccr.analytic && solutionText('ccr', S.good, S.R).includes('해석적이지 않습니다'), 'conj(z): Cauchy–Riemann 불성립');
+    set({ fz: 'x^2 + iy^2' }); check(!S.R.ccr.analytic && solutionText('ccr', S.good, S.R).includes('2x - 2y'), 'x² + iy²: u_x − v_y = 2x − 2y (직선 위에서만 성립)');
+    set({ fz: 'exp(z)' }); check(S.R.ccr.analytic && solutionText('ccr', S.good, S.R).includes('e^x\\cos y') && solutionText('ccr', S.good, S.R).includes("f'(z) = e^z"), 'e^z: 해석적, u = eˣcos y, f′ = e^z');
+    set({ fz: 'z^3 - (2+i)z' }); check(S.R.ccr.analytic && solutionText('ccr', S.good, S.R).includes('3z^{2} - (2 + i)'), 'z³ − (2+i)z: f′(z) = 3z² − (2+i)');
+    set({ fz: 'z+' }); check(!$('err').hidden, '틀린 복소 수식은 알림');
+    set({ fz: 'z^2' }); prob('unit', 'pde'); check(S.cfg.prob.eq === 'none' && !!$('f_f') && !$$('#problem [data-prob="domain"][data-value="cmap"]').length, '단원 11–12장으로 돌아가면 방정식·영역과 f(x) 칸'); }
   // 고유함수 종류 공통 검사: 끝 조건과 직교성(FAMILIES에 줄을 더하면 저절로 검사됩니다)
   { const bad = [], L = 1.3, hD = 1e-6;
     for (const fam of [...FAMILIES.map(f => familyOf({ family: f.id, hRobin: '1' })), ...['bessel', 'besselFree'].map(id => familyOf({ family: id, angular: true, mAng: 2 }))]) {

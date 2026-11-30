@@ -97,6 +97,6 @@ const panelIds = cfg => MODULES.flatMap(mod => cfg.on[mod.id] ? Object.keys(mod.
 /** 화면의 그래프: 고른 풀이 단계(없으면 마지막 단계)의 그래프입니다. */
 const viewOf = cfg => cfg.prob ? stageOf(cfg).panel : 'series';
 /** 지금 그래프에 해당하는 개념 설명입니다. */
-const deepestOf = cfg => { const v = viewOf(cfg); return (v === 'series' || v === 'eigen') && cfg.on.half ? 'half' : v === 'eigen' ? 'series' : v; };
+const deepestOf = cfg => { const v = viewOf(cfg); return (v === 'series' || v === 'eigen') && cfg.on.half ? 'half' : v === 'eigen' ? 'series' : PANEL_OWNER[v] ?? v; };
 const conceptOf = id => CONCEPTS.find(c => c.id === id);
 function legendHtml(items) { return items.map(([c, t, kind]) => `<span><b class="sw ${kind === true ? 'dashed' : kind || ''}" style="--c:var(${c})"></b><span class="lt">${t}</span></span>`).join(''); }
