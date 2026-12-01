@@ -6,7 +6,7 @@
 const $ = id => document.getElementById(id);
 const $$ = sel => [...document.querySelectorAll(sel)];
 const DEFAULTS = {
-  f: 'sign(x)', L: 'pi', N: 9, params: {},
+  f: 'sin(x)', L: 'pi', N: 9, params: {},
   prob: { eq: 'none', domain: 'periodic', left: 'fixed', right: 'fixed', bottom: 'fixed', top: 'fixed', damp: false },   // 문제(problem.js). on 등은 여기서 만들어집니다.
   look: 'partial', stage: null,   // 전개 단계에서 볼 그래프, 그래프로 보는 풀이 단계(null이면 마지막 단계)
   on: Object.fromEntries(CONCEPTS.map(c => [c.id, c.id === 'series'])),   // 쓰는 개념 모듈(주제가 정함)

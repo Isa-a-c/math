@@ -8,7 +8,7 @@ window.STUDIO_SELFTEST = () => {
   const report = { passed: true, checks: [] };
   const check = (ok, label) => { report.checks.push(`${ok ? 'ok' : 'FAIL'} ${label}`); if (!ok) report.passed = false; };
   const near = (a, b, tol) => Math.abs(a - b) <= tol;
-  const reset = patch => { S.cfg = mergeCfg(patch); S.saved = []; S.draft = emptyDraft(); S.pin = null; S.zoom = null; S.edits = {}; S.editingConcept = null; S.sheet = copy(SHEET); S.ink = {}; S.marks = {}; S.tab = 'summary'; S.lastTab = ''; S.lastMake = false; if (S.page !== 'viz') setPage('viz'); renderSaved(); renderSheet(); renderSettings(); recompute(); draw(); };
+  const reset = patch => { S.cfg = mergeCfg({ f: 'sign(x)', ...patch }); S.saved = []; S.draft = emptyDraft(); S.pin = null; S.zoom = null; S.edits = {}; S.editingConcept = null; S.sheet = copy(SHEET); S.ink = {}; S.marks = {}; S.tab = 'summary'; S.lastTab = ''; S.lastMake = false; if (S.page !== 'viz') setPage('viz'); renderSaved(); renderSheet(); renderSettings(); recompute(); draw(); };
   // 예전 설정 이름(on, halfMode, waveDomain…)으로 바꾸면 조건을 다시 읽습니다.
   // 예전 설정 이름(on, halfMode, waveDomain…)으로 바꾸면 문제를 다시 읽습니다.
   const set = patch => { Object.assign(S.cfg, patch); if (['on', 'halfMode', 'waveDomain', 'waveEnds', 'heatDomain', 'bc', 'damping'].some(k => k in patch)) S.cfg.prob = problemFromOn(S.cfg); renderSettings(); recompute(); draw(); };
@@ -188,6 +188,9 @@ window.STUDIO_SELFTEST = () => {
     set({ fz: 'z^3 - (2+i)z' }); check(S.R.ccr.analytic && solutionText('ccr', S.good, S.R).includes('3z^{2} - (2 + i)'), 'z³ − (2+i)z: f′(z) = 3z² − (2+i)');
     set({ fz: 'z+' }); check(!$('err').hidden, '틀린 복소 수식은 알림');
     set({ fz: 'z^2' }); prob('unit', 'pde'); check(S.cfg.prob.eq === 'none' && !!$('f_f') && !$$('#problem [data-prob="domain"][data-value="cmap"]').length, '단원 11–12장으로 돌아가면 방정식·영역과 f(x) 칸'); }
+  // 처음 함수: sin(x) (검사의 reset은 예전처럼 사각파 sign(x)를 씁니다)
+  { const c0 = mergeCfg({}), R0 = compute(c0);
+    check(DEFAULTS.f === 'sin(x)' && near(R0.series.b[1], 1, 1e-9) && R0.series.b.slice(2).every(v => Math.abs(v) < 1e-9) && solutionText('series', c0, R0).length > 0, '처음 함수 sin(x): b₁ = 1, 나머지 계수 0'); }
   // 고유함수 종류 공통 검사: 끝 조건과 직교성(FAMILIES에 줄을 더하면 저절로 검사됩니다)
   { const bad = [], L = 1.3, hD = 1e-6;
     for (const fam of [...FAMILIES.map(f => familyOf({ family: f.id, hRobin: '1' })), ...['bessel', 'besselFree'].map(id => familyOf({ family: id, angular: true, mAng: 2 }))]) {
