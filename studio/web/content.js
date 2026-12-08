@@ -15,6 +15,11 @@ const newItem = kind => ({ kind, text: '', edited: false, auto: kind !== 'free',
 const autoItems = cfg => Object.entries(KINDS).filter(([, v]) => v.auto && cfg.on[v.concept]).map(([kind]) => newItem(kind));
 const missing = kind => { const c = KINDS[kind].concept; return `(이 소문항에 필요한 개념 '${conceptOf(c).title}'이 꺼져 있습니다. 문제나 전개 단계의 그래프를 바꾸거나 문장을 직접 쓰십시오.)`; };
 const symMarkup = model => model.sym === 'odd' ? '기함수이므로 $a_n = 0$인 사인 급수입니다.' : model.sym === 'even' ? '우함수이므로 $b_n = 0$인 코사인 급수입니다.' : '대칭이 없어 사인 항과 코사인 항이 모두 나옵니다.';
+/** 대략 계수(중점 적분, 차수 NMAX까지). 0인 계수를 정밀 적분하지 않도록 먼저 거릅니다. */
+const COARSE_EIGEN = new WeakMap();
+function coarseEigen(fam, fn, L) { const memo = COARSE_EIGEN.get(fn) ?? new Map(), key = `${fam.key ?? fam.id}|${L}`; COARSE_EIGEN.set(fn, memo); if (!memo.has(key)) memo.set(key, eigenCoefficients(fam, fn, L, NMAX)); return memo.get(key); }
+/** 0이 아닌 정밀 계수: 대략값이 tol의 1%보다 작으면 0으로 봅니다. */
+const fineNonzero = (fam, fn, L, n, tol) => Math.abs(coarseEigen(fam, fn, L)[n]) < tol * .01 ? 0 : fineEigen(fam, fn, L, n);
 const firstNonzero = (get, count, tol) => { const out = []; for (let n = 1; n <= NMAX && out.length < count; n++) if (Math.abs(get(n)) >= tol) out.push(n); return out; };
 const valueEq = (name, pairs) => `$$${pairs.map(([n, v]) => { const e = exact(v); return `${name}_{${n}} ${rel(e)} ${e.text}`; }).join(',\\quad ')},\\ \\ldots$$`;
 const EXACT_NOTE = '= 로 적은 값은 수치 적분 결과와 맞는 정확한 꼴이고, ≈ 로 적은 값은 근삿값입니다. 출제 전에 확인하십시오.';
@@ -26,7 +31,7 @@ function eigenSteps(cfg, R, { fam, fn = R.f, what = '$f(x)$', name = 'c', fnTex 
   out.push(`$$${coefTexOf(fam, name, fnTex)}$$`);   // 노름이 L/2가 아닌 종류(열 방출)는 ∫fφ/∫φ² 꼴
   if ((fam.id === 'sine' || fam.id === 'cosine') && (fn === R.f || sym)) { const s = symbolicFor({ ...cfg, on: { ...cfg.on, half: true } }, R, fam.id, ...(sym ?? [])); if (s) out.push(symbolicSteps(s, fam.id, { a0: `${name}_0`, a: `${name}_n`, b: `${name}_n` })); }
   if (fam.n0 === 0) { const e0 = exact(fineEigen(fam, fn, L, 0)); out.push(`$$${name}_0 ${rel(e0)} ${e0.text}$$`); }
-  const ns = firstNonzero(n => fineEigen(fam, fn, L, n), 4, tol);
+  const ns = firstNonzero(n => fineNonzero(fam, fn, L, n, tol), 4, tol);
   if (ns.length) out.push(valueEq(name, ns.map(n => [n, fineEigen(fam, fn, L, n)])));
   out.push(EXACT_NOTE);
   return out;

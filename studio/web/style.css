@@ -313,9 +313,11 @@ body.studio .transport output { min-width: 9em; font-variant-numeric: tabular-nu
 .doc .eq { font-size: 1.05rem; line-height: 2.2; }
 #exportCanvas { position: fixed; left: -10000px; top: 0; width: 760px; height: 300px; }
 /* 예제 미리보기의 그림: Word에 들어가는 그림과 같은 흰 바탕 그림 */
-#exPreview figure.pv { margin: 10px 0; text-align: center; }
-#exPreview figure.pv img { max-width: 100%; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
-#exPreview figure.pv figcaption { font-size: .85em; color: var(--muted); margin-top: 4px; }
+figure.pv { margin: 10px 0; text-align: center; }
+figure.pv img { max-width: 100%; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
+figure.pv figcaption { font-size: .85em; color: var(--muted); margin-top: 4px; }
+select.preset { width: 100%; margin-bottom: 4px; }
+details.sides { margin: 4px 0 8px; } details.sides > summary { cursor: pointer; font-size: .9em; color: var(--ink2); padding: 4px 0; }
 body.studio.present .summary.bottom { max-height: 24%; }
 @media (max-width: 860px) { body.studio .work { flex-direction: column; } body.studio #settings { flex: none; border-right: 0; border-bottom: 1px solid var(--line); } body.studio #stage { height: auto; } #panels { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 320px; grid-template-rows: none; } .summary.bottom { max-height: none; } }
 

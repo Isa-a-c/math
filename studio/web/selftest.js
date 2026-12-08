@@ -188,6 +188,22 @@ window.STUDIO_SELFTEST = () => {
     set({ fz: 'z^3 - (2+i)z' }); check(S.R.ccr.analytic && solutionText('ccr', S.good, S.R).includes('3z^{2} - (2 + i)'), 'z³ − (2+i)z: f′(z) = 3z² − (2+i)');
     set({ fz: 'z+' }); check(!$('err').hidden, '틀린 복소 수식은 알림');
     set({ fz: 'z^2' }); prob('unit', 'pde'); check(S.cfg.prob.eq === 'none' && !!$('f_f') && !$$('#problem [data-prob="domain"][data-value="cmap"]').length, '단원 11–12장으로 돌아가면 방정식·영역과 f(x) 칸'); }
+  // 사용성: 교재 예제 고르기, f(z)·복소수 미리보기, 복소평면의 마우스 값·확대, 예제 이름, 접는 끝·변 조건, 막의 시간 표시, 출력 화면 그림, 풀이 속도
+  { reset({});
+    const sel = document.querySelector('[data-preset="f"]'); sel.value = 'x'; fire(sel, 'change');
+    check(S.cfg.f === 'x' && sel.options.length > 3 && $('status').textContent.includes('교재 예제'), '교재 예제 고르기: f(x)');
+    prob('unit', 'complex'); prob('domain', 'cmap');
+    const zs = document.querySelector('[data-preset="fz"]'); zs.value = 'exp(z)'; fire(zs, 'change');
+    check(S.cfg.fz === 'exp(z)' && document.querySelector('[data-pv="fz"]').textContent.includes('f(z)'), '교재 예제 고르기와 미리보기: f(z)');
+    set({ fz: 'z+' }); check(/식이 끝나지|읽을 수 없/.test(document.querySelector('[data-pv="fz"]').textContent), 'f(z) 미리보기는 틀린 이유를 보임');
+    set({ fz: 'z^2' }); stage('grid'); const pr = S.frames.cgrid.probeXY(1, 1).join(' ');
+    check(pr.includes('z = 1 + i') && pr.includes('f(z) = 2i'), '복소평면 마우스 값: z와 f(z)');
+    S.zoom = { panel: 'cgrid', xr: [-1, 1] }; draw(); check(near(S.frames.cgrid.xr[0], -1, 1e-9) && near(S.frames.cgrid.xr[1], 1, 1e-9) && painted(), '복소평면 확대(가로·세로 같은 비율)'); S.zoom = null;
+    check(exampleLabel(S.cfg).includes('f(z) = z^2') && exampleLabel(mergeCfg({ f: 'x^2' })).includes('x'), '담은 예제 이름: 13장은 주제와 f(z)');
+    prob('unit', 'pde'); prob('eq', 'wave'); prob('domain', 'rect');
+    check(!!document.querySelector('#problem details.sides summary') && document.querySelector('#problem details.sides summary').textContent.includes('고정') && !$('tOut').textContent.includes('현'), '막: 끝·변 조건을 접어 지금 값만 보임, 시간 표시는 막만');
+    reset({ f: 'sin(x)', prob: { eq: 'wave', domain: 'interval' } }); const t0 = performance.now(); solutionText('wave', S.good, S.R); check(performance.now() - t0 < 300, `계수가 대부분 0인 함수의 풀이도 빠름 (${Math.round(performance.now() - t0)}ms)`);
+    page('out'); check($('outPreview').querySelectorAll('figure.pv img').length >= 1, '출력 화면 미리보기에 그림'); page('viz'); }
   // 처음 함수: sin(x) (검사의 reset은 예전처럼 사각파 sign(x)를 씁니다)
   { const c0 = mergeCfg({}), R0 = compute(c0);
     check(DEFAULTS.f === 'sin(x)' && near(R0.series.b[1], 1, 1e-9) && R0.series.b.slice(2).every(v => Math.abs(v) < 1e-9) && solutionText('series', c0, R0).length > 0, '처음 함수 sin(x): b₁ = 1, 나머지 계수 0'); }

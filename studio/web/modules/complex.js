@@ -4,7 +4,9 @@
 
 /* ── 복소평면 그리기 도구 ─────────────────────────── */
 /** 가로·세로 눈금이 같은 평면 축을 그립니다. center, half: 보여 줄 중심과 반폭. */
-function planeAxes(ctx, b, C, center, half, labels = ['Re', 'Im']) {
+function planeAxes(ctx, b, C, center, half, labels = ['Re', 'Im'], zoomable = true) {
+  // Ctrl+휠 확대·끌어서 이동: 가로 범위(S.zoom.xr)에 맞춰 가로·세로를 같은 비율로 확대합니다.
+  if (zoomable && S.zoom?.panel === S.drawingKey && S.zoom.xr) { const zx = S.zoom.xr; center = [(zx[0] + zx[1]) / 2, center[1]]; half = (zx[1] - zx[0]) / 2 * Math.min(b.w, b.h) / b.w; }
   const sc = Math.min(b.w, b.h) / (2 * half), xr = [center[0] - b.w / (2 * sc), center[0] + b.w / (2 * sc)], yr = [center[1] - b.h / (2 * sc), center[1] + b.h / (2 * sc)];
   const M = axes(ctx, b, xr, yr, C, {});
   ctx.strokeStyle = C.ink2; ctx.lineWidth = 1.2;
@@ -43,6 +45,10 @@ function cPath(ctx, M, pts, color, width, b) {
 }
 const hsl2rgb = (h, s, l) => { const k = n => (n + h * 12) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)); return [f(0), f(8), f(4)].map(v => Math.round(v * 255)); };
 const constProbe = list => () => list.filter(([, v]) => isFinite(v));
+/** 마우스 위치의 z(와 f(z)) 값 줄입니다. */
+const planeProbe = F => (x, y) => { const z = [x, y], out = [`z = ${cText(z, 3)}`, `|z| = ${fmt(cabs(z), 3)}, arg z = ${fmt(carg(z), 3)}`];
+  if (F) { const v = F.fn(z); out.push(isFinite(v[0]) && isFinite(v[1]) ? `f(z) = ${cText(v, 3)}` : 'f(z): 정의되지 않음', ...(isFinite(v[0]) ? [`u = ${fmt(v[0], 3)}, v = ${fmt(v[1], 3)}`] : [])); }
+  return out; };
 
 /* ── 13.1 복소수의 연산 ─────────────────────────── */
 defineConcept({
@@ -66,7 +72,7 @@ $$\frac{z_1}{z_2} = \frac{z_1\bar{z}_2}{z_2\bar{z}_2} = \frac{x_1x_2 + y_1y_2}{x
       cArrow(ctx, M, C, [0, 0], cconj(A.z1), C.muted, 'z̄₁', 1.5, [5, 4]);
       cArrow(ctx, M, C, [0, 0], A.z1, C.hot, 'z₁'); cArrow(ctx, M, C, [0, 0], A.z2, C.blue, 'z₂');
       for (const z of [A.z1, A.z2]) dot(ctx, M.X(z[0]), M.Y(z[1]), C.ink, C, 3);
-      return { title: `복소평면: z₁ = ${cText(A.z1)}, z₂ = ${cText(A.z2)} (점선: 켤레 z̄₁)`, frame: { b, xr, yr },
+      return { title: `복소평면: z₁ = ${cText(A.z1)}, z₂ = ${cText(A.z2)} (점선: 켤레 z̄₁)`, frame: { b, xr, yr }, probeXY: planeProbe(typeof Q !== 'undefined' ? Q.F : null),
         legend: [['--hot', 'z₁'], ['--blue', 'z₂'], ['--muted', 'z̄₁', true]], probe: constProbe([['|z₁|', cabs(A.z1)], ['|z₂|', cabs(A.z2)]]) };
     },
     csum(ctx, w, h, C, cfg, R) {
@@ -74,7 +80,7 @@ $$\frac{z_1}{z_2} = \frac{z_1\bar{z}_2}{z_2\bar{z}_2} = \frac{x_1x_2 + y_1y_2}{x
       cArrow(ctx, M, C, A.z1, A.sum, C.blue, '', 1.5, [5, 4]); cArrow(ctx, M, C, A.z2, A.sum, C.hot, '', 1.5, [5, 4]);
       cArrow(ctx, M, C, [0, 0], A.z1, C.hot, 'z₁'); cArrow(ctx, M, C, [0, 0], A.z2, C.blue, 'z₂');
       cArrow(ctx, M, C, [0, 0], A.sum, C.green, 'z₁ + z₂', 3); cArrow(ctx, M, C, [0, 0], A.diff, C.muted, 'z₁ − z₂', 2, [3, 3]);
-      return { title: `합과 차: z₁ + z₂ = ${cText(A.sum)}, z₁ − z₂ = ${cText(A.diff)} (평행사변형)`, frame: { b, xr, yr },
+      return { title: `합과 차: z₁ + z₂ = ${cText(A.sum)}, z₁ − z₂ = ${cText(A.diff)} (평행사변형)`, frame: { b, xr, yr }, probeXY: planeProbe(typeof Q !== 'undefined' ? Q.F : null),
         legend: [['--green', 'z₁ + z₂'], ['--muted', 'z₁ − z₂', true], ['--hot', 'z₁'], ['--blue', 'z₂']], probe: constProbe([['Re(z₁+z₂)', A.sum[0]], ['Im(z₁+z₂)', A.sum[1]]]) };
     },
     cprod(ctx, w, h, C, cfg, R) {
@@ -83,7 +89,7 @@ $$\frac{z_1}{z_2} = \frac{z_1\bar{z}_2}{z_2\bar{z}_2} = \frac{x_1x_2 + y_1y_2}{x
       cCircle(ctx, M, rr, C.hot, null, 0, t1, 2); cCircle(ctx, M, rr * 1.3, C.blue, null, 0, t2, 2); cCircle(ctx, M, rr * 1.6, C.green, null, 0, carg(A.prod), 2);
       cArrow(ctx, M, C, [0, 0], A.z1, C.hot, 'z₁'); cArrow(ctx, M, C, [0, 0], A.z2, C.blue, 'z₂');
       cArrow(ctx, M, C, [0, 0], A.prod, C.green, 'z₁z₂', 3); cArrow(ctx, M, C, [0, 0], A.quot, C.muted, 'z₁/z₂', 2, [3, 3]);
-      return { title: `곱과 몫: |z₁z₂| = |z₁||z₂| = ${fmt(cabs(A.prod), 3)}, arg(z₁z₂) = arg z₁ + arg z₂ (호: 각)`, frame: { b, xr, yr },
+      return { title: `곱과 몫: |z₁z₂| = |z₁||z₂| = ${fmt(cabs(A.prod), 3)}, arg(z₁z₂) = arg z₁ + arg z₂ (호: 각)`, frame: { b, xr, yr }, probeXY: planeProbe(typeof Q !== 'undefined' ? Q.F : null),
         legend: [['--green', 'z₁z₂'], ['--muted', 'z₁/z₂', true], ['--hot', 'z₁'], ['--blue', 'z₂']], probe: constProbe([['Re(z₁z₂)', A.prod[0]], ['Im(z₁z₂)', A.prod[1]]]) };
     },
   },
@@ -108,7 +114,7 @@ defineTopic({
   role: () => '복소수 z₁, z₂ (예: 3+4i)',
   name: () => ['13장', '복소수의 연산과 복소평면'],
   uses: () => ['carith'], params: () => ({}),
-  fields: () => [{ k: 'z1', type: 'text', label: '복소수 z₁', hint: '3+4i, -2i, 1.5처럼 씁니다.' }, { k: 'z2', type: 'text', label: '복소수 z₂' }],
+  fields: () => [{ k: 'z1', type: 'text', label: '복소수 z₁', hint: '3+4i, -2i, 1.5처럼 씁니다.', presets: Z_PRESETS, preview: 'cnum' }, { k: 'z2', type: 'text', label: '복소수 z₂', presets: Z_PRESETS, preview: 'cnum' }],
   stages: () => [
     { id: 'plane', title: '복소평면', panel: 'cpoint', md: String.raw`$z = x + iy$를 점 $(x, y)$(또는 화살표)로 나타냅니다. $|z| = \sqrt{x^2 + y^2}$은 원점까지의 거리, $\bar{z} = x - iy$는 실수축 대칭입니다.` },
     { id: 'sum', title: '합과 차', panel: 'csum', md: String.raw`$z_1 \pm z_2 = (x_1 \pm x_2) + i(y_1 \pm y_2)$: 화살표의 평행사변형 합과 차입니다.` },
@@ -142,7 +148,7 @@ $$z^{1/n} = r^{1/n}\left(\cos\frac{\theta + 2k\pi}{n} + i\sin\frac{\theta + 2k\p
       ctx.save(); ctx.strokeStyle = C.muted; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(M.X(Q.z[0]), M.Y(Q.z[1])); ctx.lineTo(M.X(Q.z[0]), M.Y(0)); ctx.stroke(); ctx.restore();
       cArrow(ctx, M, C, [0, 0], Q.z, C.hot, `z (r = ${fmt(Q.r, 3)})`);
       panelText(ctx, `θ = ${fmt(Q.t, 3)}`, M.X(Q.r * .32 * Math.cos(Q.t / 2)) + 4, M.Y(Q.r * .32 * Math.sin(Q.t / 2)) - 8, C);
-      return { title: `극형식: z = ${cText(Q.z)} = ${fmt(Q.r, 3)}(cos ${fmt(Q.t, 3)} + i sin ${fmt(Q.t, 3)})`, frame: { b, xr, yr },
+      return { title: `극형식: z = ${cText(Q.z)} = ${fmt(Q.r, 3)}(cos ${fmt(Q.t, 3)} + i sin ${fmt(Q.t, 3)})`, frame: { b, xr, yr }, probeXY: planeProbe(typeof Q !== 'undefined' ? Q.F : null),
         legend: [['--hot', 'z'], ['--green', 'θ = Arg z'], ['--muted', '|z| = r 인 원', true]], probe: constProbe([['r', Q.r], ['θ', Q.t]]) };
     },
     cpower(ctx, w, h, C, cfg, R) {
@@ -150,7 +156,7 @@ $$z^{1/n} = r^{1/n}\left(\cos\frac{\theta + 2k\pi}{n} + i\sin\frac{\theta + 2k\p
       cPath(ctx, M, Q.powers, C.muted, 1.5, b);
       Q.powers.forEach((p, k) => { if (k) { dot(ctx, M.X(p[0]), M.Y(p[1]), k === 1 ? C.hot : k === Q.n ? C.green : C.blue, C, 4); panelText(ctx, k === 1 ? 'z' : `z${'⁰¹²³⁴⁵⁶⁷⁸⁹'[k] ?? '^' + k}`, M.X(p[0]) + 6, M.Y(p[1]) - 18, C); } });
       cArrow(ctx, M, C, [0, 0], Q.powers[Q.n], C.green, '', 2.5);
-      return { title: `거듭제곱 z, z², …, zⁿ (n = ${Q.n}): 길이 rᵏ, 각 kθ (De Moivre)`, frame: { b, xr, yr },
+      return { title: `거듭제곱 z, z², …, zⁿ (n = ${Q.n}): 길이 rᵏ, 각 kθ (De Moivre)`, frame: { b, xr, yr }, probeXY: planeProbe(typeof Q !== 'undefined' ? Q.F : null),
         legend: [['--hot', 'z'], ['--blue', 'zᵏ'], ['--green', `z${Q.n}`]], probe: constProbe([[`|z^${Q.n}|`, cabs(Q.powers[Q.n])], [`arg`, carg(Q.powers[Q.n])]]) };
     },
     croots(ctx, w, h, C, cfg, R) {
@@ -159,7 +165,7 @@ $$z^{1/n} = r^{1/n}\left(\cos\frac{\theta + 2k\pi}{n} + i\sin\frac{\theta + 2k\p
       cPath(ctx, M, [...Q.roots, Q.roots[0]], C.blue, 2, b);
       Q.roots.forEach((p, k) => { dot(ctx, M.X(p[0]), M.Y(p[1]), k ? C.blue : C.green, C, 5); panelText(ctx, `w${'₀₁₂₃₄₅₆₇₈₉'[k] ?? k}`, M.X(p[0]) + 7, M.Y(p[1]) - 18, C); });
       cArrow(ctx, M, C, [0, 0], Q.z, C.hot, 'z', 1.8, [5, 4]);
-      return { title: `${Q.n}제곱근: 반지름 ${fmt(s, 3)}인 원 위의 정${Q.n}각형 (w₀ = 주값)`, frame: { b, xr, yr },
+      return { title: `${Q.n}제곱근: 반지름 ${fmt(s, 3)}인 원 위의 정${Q.n}각형 (w₀ = 주값)`, frame: { b, xr, yr }, probeXY: planeProbe(typeof Q !== 'undefined' ? Q.F : null),
         legend: [['--green', 'w₀'], ['--blue', 'w₁, …'], ['--hot', 'z', true]], probe: constProbe(Q.roots.slice(0, 4).map((p, k) => [`Re w${k}`, p[0]])) };
     },
   },
@@ -185,7 +191,7 @@ defineTopic({
   role: () => '복소수 z (예: 1+i)',
   name: () => ['13장', '극형식, 거듭제곱과 거듭제곱근'],
   uses: () => ['croot'], params: () => ({}),
-  fields: () => [{ k: 'zr', type: 'text', label: '복소수 z', hint: '1+i, -8, 16i처럼 씁니다.' }, { k: 'nRoot', type: 'range', label: '차수 n', min: 2, max: 12 }],
+  fields: () => [{ k: 'zr', type: 'text', label: '복소수 z', hint: '1+i, -8, 16i처럼 씁니다.', presets: Z_PRESETS, preview: 'cnum' }, { k: 'nRoot', type: 'range', label: '차수 n', min: 2, max: 12 }],
   stages: () => [
     { id: 'polar', title: '극형식', panel: 'cpolar', md: String.raw`$z = r(\cos\theta + i\sin\theta)$, $r = |z|$, $\theta = \arg z$ ($-\pi < \mathrm{Arg}\,z \le \pi$)` },
     { id: 'power', title: '거듭제곱', panel: 'cpower', md: String.raw`$z^n = r^n(\cos n\theta + i\sin n\theta)$ (De Moivre): 거듭할 때마다 길이는 $r$배, 각은 $\theta$만큼 돕니다.` },
@@ -266,23 +272,24 @@ $$w = z^2:\ u = x^2 - y^2,\ v = 2xy\qquad w = e^z = e^x(\cos y + i\sin y)$$
     cgrid(ctx, w, h, C, cfg, R) {
       const Q = R.cmap, b = box(w, h, C), { M, xr, yr } = planeAxes(ctx, b, C, [0, 0], Q.F.R * 1.1, ['x', 'y']);
       for (const L of Q.lines) cPath(ctx, M, L.pts, L.kind === 'a' ? C.hot : C.blue, 1.6, b);
-      return { title: `z평면의 ${Q.polar ? '극 격자 (원 |z| = c, 반직선 arg z = c)' : '직교 격자 (세로줄 x = c, 가로줄 y = c)'}, |x|, |y| ≤ ${fmt(Q.F.R, 3)}`, frame: { b, xr, yr },
+      return { title: `z평면의 ${Q.polar ? '극 격자 (원 |z| = c, 반직선 arg z = c)' : '직교 격자 (세로줄 x = c, 가로줄 y = c)'}, |x|, |y| ≤ ${fmt(Q.F.R, 3)}`, frame: { b, xr, yr }, probeXY: planeProbe(typeof Q !== 'undefined' ? Q.F : null),
         legend: [['--hot', Q.polar ? '원 |z| = c' : '세로줄 x = c'], ['--blue', Q.polar ? '반직선 arg z = c' : '가로줄 y = c']], probe: x => [['Re f(x)', Q.F.fn([x, 0])[0]], ['Im f(x)', Q.F.fn([x, 0])[1]]] };
     },
     cmap(ctx, w, h, C, cfg, R) {
       const Q = R.cmap, full = box(w, h, C), gap = 50 + 20 * C.scale, zw = (full.w - gap) * .4;
       const bz = { ...full, w: zw }, bw = { ...full, l: full.l + zw + gap, w: full.w - zw - gap };
-      const Z = planeAxes(ctx, bz, C, [0, 0], Q.F.R * 1.1, ['x', 'y']), W = planeAxes(ctx, bw, C, [0, 0], Q.wHalf, ['u', 'v']);
+      const Z = planeAxes(ctx, bz, C, [0, 0], Q.F.R * 1.1, ['x', 'y'], false), W = planeAxes(ctx, bw, C, [0, 0], Q.wHalf, ['u', 'v']);
       for (const L of Q.lines) { cPath(ctx, Z.M, L.pts, L.kind === 'a' ? C.hot : C.blue, 1.3, bz); cPath(ctx, W.M, L.img, L.kind === 'a' ? C.hot : C.blue, 1.8, bw); }
       for (const c of Q.crit) dot(ctx, Z.M.X(c[0]), Z.M.Y(c[1]), C.green, C, 5);
       ctx.fillStyle = C.ink2; ctx.font = `bold ${C.fs}px ${C.font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText('w = f(z)', full.l + zw + gap / 2, full.t + full.h / 2 - 14); ctx.fillText('→', full.l + zw + gap / 2, full.t + full.h / 2 + 8);
-      return { title: `사상 w = ${Q.F.src}: 왼쪽 z평면의 격자 → 오른쪽 w평면${Q.crit.length ? ' (초록 점: f′ = 0, 등각이 아닌 점)' : ''}`, frame: { b: bw, xr: W.xr, yr: W.yr },
+      return { title: `사상 w = ${Q.F.src}: 왼쪽 z평면의 격자 → 오른쪽 w평면${Q.crit.length ? ' (초록 점: f′ = 0, 등각이 아닌 점)' : ''}`, frame: { b: bw, xr: W.xr, yr: W.yr }, probeXY: (x, y) => [`w = ${cText([x, y], 3)}`, `|w| = ${fmt(Math.hypot(x, y), 3)}`],
         legend: [['--hot', Q.polar ? '원 |z| = c의 상' : '세로줄 x = c의 상'], ['--blue', Q.polar ? '반직선의 상' : '가로줄 y = c의 상']], probe: x => [['|f(x)|', cabs(Q.F.fn([x, 0]))]] };
     },
     cdomain(ctx, w, h, C, cfg, R) {
       const Q = R.cmap, b = box(w, h, C), { M, xr, yr } = planeAxes(ctx, b, C, [0, 0], Q.F.R, ['x', 'y']);
-      if (!Q.dmap || Q.dmapKey !== `${b.w}x${b.h}`) {
+      const dkey = `${b.w}x${b.h}|${xr}|${yr}`;
+      if (!Q.dmap || Q.dmapKey !== dkey) {
         const G = 180, Gh = Math.max(40, Math.round(G * b.h / b.w)), off = document.createElement('canvas'); off.width = G; off.height = Gh;
         const c2 = off.getContext('2d'), img = c2.createImageData(G, Gh);
         for (let j = 0; j < Gh; j++) for (let i = 0; i < G; i++) {
@@ -292,12 +299,12 @@ $$w = z^2:\ u = x^2 - y^2,\ v = 2xy\qquad w = e^z = e^x(\cos y + i\sin y)$$
           const rgbv = hsl2rgb(hue, .75, .38 + .24 * band);
           img.data[k] = rgbv[0]; img.data[k + 1] = rgbv[1]; img.data[k + 2] = rgbv[2]; img.data[k + 3] = 255;
         }
-        c2.putImageData(img, 0, 0); Q.dmap = off; Q.dmapKey = `${b.w}x${b.h}`;
+        c2.putImageData(img, 0, 0); Q.dmap = off; Q.dmapKey = dkey;
       }
       ctx.drawImage(Q.dmap, b.l, b.t, b.w, b.h);
       planeAxes(ctx, { ...b }, C, [0, 0], Q.F.R, ['x', 'y']);   // 색 위에 축만 다시
       ctx.globalAlpha = 1;
-      return { title: `위상 색칠 f(z) = ${Q.F.src}: 색 = arg f (빨강 0, 초록 2π/3, 파랑 4π/3), 밝기 띠 = |f|가 2배 될 때마다`, frame: { b, xr, yr },
+      return { title: `위상 색칠 f(z) = ${Q.F.src}: 색 = arg f (빨강 0, 초록 2π/3, 파랑 4π/3), 밝기 띠 = |f|가 2배 될 때마다`, frame: { b, xr, yr }, probeXY: planeProbe(typeof Q !== 'undefined' ? Q.F : null),
         legend: [['--hot', 'arg f ≈ 0'], ['--green', 'arg f ≈ 2π/3'], ['--blue', 'arg f ≈ −2π/3']], probe: x => [['|f(x)|', cabs(Q.F.fn([x, 0]))], ['arg f(x)', carg(Q.F.fn([x, 0]))]] };
     },
   },
@@ -322,13 +329,16 @@ $$w = z^2:\ u = x^2 - y^2,\ v = 2xy\qquad w = e^z = e^x(\cos y + i\sin y)$$
 });
 /** 복소 수식을 글(TeX)로 보여 줍니다. */
 const prettyC = src => { try { return prettyExpr(String(src).replace(/\bLn\b/g, 'ln')); } catch { return String(src); } };
-const FZ_HINT = '예: z^2, 1/z, exp(z), sin(z), Ln(z), (z-1)/(z+1), conj(z), x^2+iy^2';
+const FZ_HINT = 'z, i, x(= Re z), y(= Im z)와 exp sin cos Ln sqrt conj로 씁니다. 2z, iz처럼 곱하기를 생략해도 됩니다.';
+/** 예제 고르기: 교재에 나오는 복소함수 */
+const FZ_PRESETS = [['z^2', 'z²'], ['z^3', 'z³'], ['1/z', '1/z'], ['exp(z)', 'eᶻ'], ['sin(z)', 'sin z'], ['cos(z)', 'cos z'], ['Ln(z)', 'Ln z'], ['(z-1)/(z+1)', '(z − 1)/(z + 1)'], ['z + 1/z', 'z + 1/z (Joukowski)'], ['conj(z)', 'z̄ (해석적 아님)'], ['x^2 + iy^2', 'x² + iy² (해석적 아님)']];
+const Z_PRESETS = [['3+4i', '3 + 4i'], ['1+i', '1 + i'], ['1-2i', '1 − 2i'], ['-1', '−1'], ['i', 'i'], ['-8', '−8'], ['16i', '16i'], ['sqrt(3)+i', '√3 + i']];
 defineTopic({
   id: 'complexMap', eq: 'complex', domain: 'cmap',
   role: () => '복소함수 w = f(z)',
   name: p => ['13장', '복소함수와 사상 (지수·삼각·로그 함수)'],
   uses: () => ['cmap'], params: () => ({}),
-  fields: () => [{ k: 'fz', type: 'text', label: '복소함수 f(z)', hint: FZ_HINT }, { k: 'cR', type: 'text', label: '보는 범위 R (|x|, |y| ≤ R)' },
+  fields: () => [{ k: 'fz', type: 'text', label: '복소함수 f(z)', hint: FZ_HINT, presets: FZ_PRESETS, preview: 'cfun' }, { k: 'cR', type: 'text', label: '보는 범위 R (|x|, |y| ≤ R)' },
     { k: 'cGrid', type: 'seg', label: '격자', options: [['rect', '직교 (x, y = c)'], ['polar', '극 (|z|, arg z = c)']] }],
   stages: () => [
     { id: 'grid', title: 'z평면의 격자', panel: 'cgrid', md: String.raw`$z = x + iy$ 평면의 격자(세로줄 $x = c$, 가로줄 $y = c$ 또는 원 $|z| = c$, 반직선 $\arg z = c$)를 준비합니다.` },
@@ -384,7 +394,7 @@ $$u_x = v_y,\qquad u_y = -v_x$$
       ctx.save(); ctx.beginPath(); ctx.rect(b.l, b.t, b.w, b.h); ctx.clip();
       for (const [segs, col] of [[Q.segU, C.hot], [Q.segV, C.blue]]) { ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.beginPath(); for (const L of segs) for (const [p, q] of L) { ctx.moveTo(M.X(p[0]), M.Y(p[1])); ctx.lineTo(M.X(q[0]), M.Y(q[1])); } ctx.stroke(); }
       ctx.restore();
-      return { title: `f(z) = ${Q.F.src}: 등고선 u = c(주황)와 v = c(파랑)${Q.analytic ? ' — 해석적이면 직각으로 만남' : ''}`, frame: { b, xr, yr },
+      return { title: `f(z) = ${Q.F.src}: 등고선 u = c(주황)와 v = c(파랑)${Q.analytic ? ' — 해석적이면 직각으로 만남' : ''}`, frame: { b, xr, yr }, probeXY: planeProbe(typeof Q !== 'undefined' ? Q.F : null),
         legend: [['--hot', 'u = Re f = c'], ['--blue', 'v = Im f = c']], probe: x => [['u(x, 0)', Q.F.fn([x, 0])[0]], ['v(x, 0)', Q.F.fn([x, 0])[1]]] };
     },
     ccr(ctx, w, h, C, cfg, R) {
@@ -399,7 +409,7 @@ $$u_x = v_y,\qquad u_y = -v_x$$
       const sq = { l: M.X(-Q.F.R), t: M.Y(Q.F.R), w: M.X(Q.F.R) - M.X(-Q.F.R), h: M.Y(-Q.F.R) - M.Y(Q.F.R) };
       ctx.imageSmoothingEnabled = false; ctx.drawImage(off, sq.l, sq.t, sq.w, sq.h); ctx.imageSmoothingEnabled = true;
       planeAxes(ctx, b, C, [0, 0], Q.F.R, ['x', 'y']);
-      return { title: Q.analytic ? `Cauchy–Riemann 방정식: 모든 점에서 성립 (초록) → ${Q.F.src}는 해석적` : `Cauchy–Riemann 방정식: 초록인 곳에서만 성립, 주황일수록 크게 어긋남 → 해석적이 아님`, frame: { b, xr, yr },
+      return { title: Q.analytic ? `Cauchy–Riemann 방정식: 모든 점에서 성립 (초록) → ${Q.F.src}는 해석적` : `Cauchy–Riemann 방정식: 초록인 곳에서만 성립, 주황일수록 크게 어긋남 → 해석적이 아님`, frame: { b, xr, yr }, probeXY: planeProbe(typeof Q !== 'undefined' ? Q.F : null),
         legend: [['--green', 'u_x = v_y, u_y = −v_x 성립'], ['--hot', '어긋남']], probe: x => [['u(x, 0)', Q.F.fn([x, 0])[0]], ['v(x, 0)', Q.F.fn([x, 0])[1]]] };
     },
   },
@@ -438,7 +448,7 @@ defineTopic({
   role: () => '복소함수 f(z) = u + iv',
   name: () => ['13장', '해석함수와 Cauchy–Riemann 방정식'],
   uses: () => ['ccr'], params: () => ({}),
-  fields: () => [{ k: 'fz', type: 'text', label: '복소함수 f(z)', hint: FZ_HINT }, { k: 'cR', type: 'text', label: '보는 범위 R (|x|, |y| ≤ R)' }],
+  fields: () => [{ k: 'fz', type: 'text', label: '복소함수 f(z)', hint: FZ_HINT, presets: FZ_PRESETS, preview: 'cfun' }, { k: 'cR', type: 'text', label: '보는 범위 R (|x|, |y| ≤ R)' }],
   stages: () => [
     { id: 'uv', title: 'u와 v로 나누기', panel: 'cuv', md: String.raw`$z = x + iy$를 넣어 $f = u(x, y) + iv(x, y)$로 나눕니다. 그래프는 등고선 $u = c$, $v = c$입니다.` },
     { id: 'cr', title: 'Cauchy–Riemann 검사', panel: 'ccr', md: String.raw`$u_x = v_y$, $u_y = -v_x$가 한 영역에서 성립하면(편도함수 연속) 해석적이고 $f'(z) = u_x + iv_x$입니다.` },

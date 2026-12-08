@@ -78,7 +78,7 @@ $$u(x,t) = \frac{1}{2}[f(x+ct) + f(x-ct)] + \frac{1}{2c}\int_{x-ct}^{x+ct} g(s)\
         out.push(...eigenSteps(cfg, R, { fam, what: '초기 변위 $f$', name: A, fnTex: `f(${v})`, tol }));
         // 처음 속도가 0이면(격자에서 모두 0) 계수를 찾지 않습니다. 0인 계수를 차수 끝까지 정밀 적분하면 오래 걸립니다.
         let gMax = 0; for (let i = 0; i <= 400; i++) gMax = Math.max(gMax, Math.abs(W.g(i / 400 * R.L)));
-        const Vn = gMax > 0 ? firstNonzero(n => fineEigen(fam, W.g, R.L, n), 4, tol) : [];
+        const Vn = gMax > 0 ? firstNonzero(n => fineNonzero(fam, W.g, R.L, n, tol), 4, tol) : [];
         if (Vn.length) out.push(`초기 속도도 같은 고유함수로 전개해 $\\lambda_n$으로 나누면 $${A}_n^*$입니다.`, valueEq(`${A}^*`, Vn.map(n => [n, fineEigen(fam, W.g, R.L, n) / W.omega(n)])));
         out.push(`$$u(${fam.m ? 'r,\\theta' : v},t) = ${fam.n0 === 0 ? `${A}_0 + ` : ''}\\sum_{n=1}^{\\infty}(${A}_n\\cos\\lambda_n t + ${A}_n^*\\sin\\lambda_n t)${fam.tex}${fam.m ? `\\cos ${fam.m}\\theta` : ''}$$`);
         if (fam.n0 === 0) out.push(`양 끝이 자유로워 평균 높이 $${A}_0$은 그대로 남습니다.`);

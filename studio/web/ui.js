@@ -23,7 +23,12 @@ function problemHtml(cfg) {
     + segRow('영역', 'domain', DOMAINS.filter(d => !d.unit).map(d => [d.id, d.label]), p.domain, v => domainOk(p.eq, v) ? '' : DOMAINS.find(d => d.id === v).why ?? '이 방정식에는 아직 없습니다.');
   const t = topicOf(cfg);
   const opts = endOptions(t);
-  for (const [side, label] of DOMAINS.find(d => d.id === p.domain).sides ?? []) if (opts[side]) html += segRow(label, side, opts[side], p[side]);
+  const sideRows = (DOMAINS.find(d => d.id === p.domain).sides ?? []).filter(([side]) => opts[side]);
+  const sidesHtml = sideRows.map(([side, label]) => segRow(label, side, opts[side], p[side])).join('');
+  if (sideRows.length >= 3) {   // 막처럼 줄이 많으면 접어서 지금 고른 값만 보입니다.
+    const now = sideRows.map(([side]) => opts[side].find(([v]) => v === p[side])?.[1] ?? p[side]).join(' · ');
+    html += `<details class="sides"${S.sidesOpen ? ' open' : ''}><summary>끝·변의 조건: ${esc(now)}</summary>${sidesHtml}</details>`;
+  } else html += sidesHtml;
   if (t.note) html += `<p class="hint">${esc(t.note(p))}</p>`;
   if (t.damp) html += segRow('감쇠', 'damp', [['off', '없음'], ['on', '있음']], p.damp ? 'on' : 'off');
   return html;
@@ -81,7 +86,7 @@ function setPage(page) {
 /** 출력 화면 오른쪽: 담은 예제(없으면 지금 만드는 예제)의 문제를 미리 보여 줍니다. */
 function renderOut() {
   const list = S.saved.length ? S.saved : (S.good ? [currentExample()] : []);
-  $('outPreview').innerHTML = list.map((e, i) => { try { const cfg = mergeCfg(e.cfg), R = compute(cfg); return `<h4>예제 ${i + 1}${S.saved.length ? '' : ' (아직 담지 않음)'} <small>${esc(recipeText(cfg))}</small></h4>${e.items.map((it, k) => blocksHtml(itemBlocks(it.text || problemText(it.kind, cfg, R), k, it.points))).join('')}<p class="hint">그림 ${e.figures.length || panelIds(cfg).length}개${e.figures.length ? '' : '(자동)'}</p>`; } catch (err) { return `<p class="warn">예제 ${i + 1}: ${esc(err.message)}</p>`; } }).join('') || '<p class="hint">아직 예제가 없습니다. 예제 만들기 화면에서 만드십시오.</p>';
+  $('outPreview').innerHTML = list.map((e, i) => { try { const cfg = mergeCfg(e.cfg), R = compute(cfg); return `<h4>예제 ${i + 1}${S.saved.length ? '' : ' (아직 담지 않음)'} <small>${esc(recipeText(cfg))}</small></h4>${e.items.map((it, k) => blocksHtml(itemBlocks(it.text || problemText(it.kind, cfg, R), k, it.points))).join('')}${S.sheet.graph ? figuresPreviewHtml(exampleFigures(e.figures, cfg, cfg.s), !e.figures.length, .7) : ''}`; } catch (err) { return `<p class="warn">예제 ${i + 1}: ${esc(err.message)}</p>`; } }).join('') || '<p class="hint">아직 예제가 없습니다. 예제 만들기 화면에서 만드십시오.</p>';
 }
 /* ── 메뉴 줄: 누르면 펼치고, 펼친 상태에서는 다른 메뉴에 마우스를 올리면 바뀝니다. Esc나 바깥을 누르면 닫습니다. ── */
 function openMenu(top) {
@@ -114,11 +119,22 @@ function undo() {
 
 /* ── 설정 화면 ─────────────────────────────────────── */
 const hintOf = cfg => cfg.prob?.domain === 'sphere' ? '−1 < x < 1의 함수(구에서는 x = cos φ). phi로 써도 됩니다. 예: x^2, x > 0 ? 1 : 0, cos(phi)^2' : cfg.prob?.domain === 'disk' ? '반지름 방향 함수. r(또는 x)과 R로 씁니다. 예: 1 - (r/R)^2, cos(pi*r/(2*R))' : halfDomain(cfg) ? '(0, L)에서의 함수. 예: x*(L-x), sin(pi*x/L), sin x' : '예: x^2, sign(x), abs(x), 2 sin x + 1';
+/** 교재 예제 고르기 목록입니다. 고르면 그 식이 칸에 들어갑니다. */
+const presetHtml = (k, list) => `<select class="preset" data-preset="${k}" aria-label="교재 예제 고르기"><option value="">교재 예제 고르기…</option>${list.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select>`;
+/** f(x)의 교재 예제: 영역마다 */
+function fPresets(cfg) {
+  const d = cfg.prob?.domain;
+  if (d === 'disk') return [['1 - (r/R)^2', '1 − (r/R)²'], ['1', '상수 1'], ['cos(pi*r/(2*R))', 'cos(πr/2R)'], ['r<R/2 ? 1 : 0', '가운데 원판만 1']];
+  if (d === 'sphere') return [['x > 0 ? 1 : 0', '위 반구 1, 아래 0'], ['x^2', 'x² (= cos²φ)'], ['x', 'x (= cos φ)'], ['1 - x^2', '1 − x² (= sin²φ)']];
+  if (d === 'line') return [['exp(-x^2)', '가우스 e^(−x²)'], ['abs(x) < 1 ? 1 : 0', '직사각형 펄스'], ['1/(1 + x^2)', '1/(1 + x²)'], ['abs(x) < 1 ? 1 - abs(x) : 0', '삼각형 펄스']];
+  if (halfDomain(cfg)) return [['x<L/2 ? x : L-x', '삼각형 (현을 당긴 모양)'], ['x*(L-x)', 'x(L − x)'], ['sin(pi*x/L)', 'sin(πx/L)'], ['x', 'x'], ['1', '상수 1'], ['x<L/2 ? 1 : 0', '계단 (왼쪽 절반만 1)']];
+  return [['sign(x)', '사각파 sign(x)'], ['x', '톱니파 x'], ['abs(x)', '|x|'], ['x^2', 'x²'], ['sin(x)', 'sin x'], ['x<0 ? 0 : x', '반파 정류 (x ≥ 0에서 x)']];
+}
 function fieldHtml(field, cfg) {
   const { k, label, hint } = field, id = `f_${k}`;
   if (field.type === 'seg') return `<div class="fld"><span class="flabel">${label}</span><div class="seg" id="${id}" style="--n:${field.options.length}">${field.options.map(([value, text]) => `<button type="button" data-seg="${k}" data-value="${value}" aria-pressed="${cfg[k] === value}">${text}</button>`).join('')}</div></div>`;
   if (field.type === 'range') return `<div class="fld"><label class="flabel" for="${id}">${label}<output id="${id}_out">${cfg[k]}</output></label><input id="${id}" type="range" data-field="${k}" data-num="1" min="${field.min}" max="${field.max}" value="${cfg[k]}"></div>`;
-  return `<div class="fld"><label class="flabel" for="${id}">${label}</label><input class="tf" id="${id}" type="text" spellcheck="false" autocomplete="off" data-field="${k}" value="${esc(cfg[k])}">${hint ? `<span class="hint">${esc(hint)}</span>` : ''}</div>`;
+  return `<div class="fld"><label class="flabel" for="${id}">${label}</label>${field.presets ? presetHtml(k, field.presets) : ''}<input class="tf" id="${id}" type="text" spellcheck="false" autocomplete="off" data-field="${k}" value="${esc(cfg[k])}">${hint ? `<span class="hint">${esc(hint)}</span>` : ''}${field.preview ? `<div class="preview" data-pv="${k}" data-pvkind="${field.preview}"></div>` : ''}</div>`;
 }
 /** 입력한 함수를 교재처럼 보여 줍니다. 구간별이면 중괄호로 나눕니다. */
 function previewHtml(cfg) {
@@ -130,13 +146,21 @@ function previewHtml(cfg) {
   return `<span class="m"><i>f</i>(<i>x</i>) =</span><span class="cases"><span class="brace">{</span><span class="rows">${pieces.map((p, i) => `<span><span class="m">${node(p.expr)}</span><em class="m">${node(bounds[i])} ≤ <i>x</i> &lt; ${node(bounds[i + 1])}</em></span>`).join('')}</span></span>`;
 }
 function renderPreview() {
+  // 13장: f(z)와 복소수 칸의 미리보기(틀리면 이유)
+  for (const el of $$('[data-pv]')) {
+    const k = el.dataset.pv, src = S.cfg[k];
+    try {
+      if (el.dataset.pvkind === 'cfun') { compileC(src); el.innerHTML = `<span class="m">${tex(`f(z) = ${prettyC(src)}`).h}</span>`; }
+      else { const v = cConst(src, '복소수'); el.innerHTML = `<span class="m">${esc(`= ${cText(v)}`)}</span> <span class="hint">|z| = ${fmt(cabs(v), 4)}, Arg z = ${fmt(carg(v), 4)}</span>`; }
+    } catch (e) { el.innerHTML = `<span class="hint">${esc(e.message)}</span>`; }
+  }
   const el = $('fPreview');
   if (!el) return;
   try { compile(S.cfg.f); el.innerHTML = previewHtml(S.cfg); } catch { el.innerHTML = '<span class="hint">식을 다 입력하면 여기에 보입니다.</span>'; }
 }
 function fHtml(cfg) {
   const mode = fieldHtml({ k: 'fMode', type: 'seg', label: esc(roleOf(cfg)), options: [['single', '식 하나'], ['pieces', '구간별']] }, cfg);
-  if (cfg.fMode !== 'pieces') return `${mode}<div class="fld"><input class="tf" id="f_f" type="text" spellcheck="false" autocomplete="off" data-field="f" aria-label="함수 f(x)" value="${esc(cfg.f)}"><span class="hint">${esc(hintOf(cfg))}</span></div><div class="preview" id="fPreview"></div>`;
+  if (cfg.fMode !== 'pieces') return `${mode}<div class="fld">${presetHtml('f', fPresets(cfg))}<input class="tf" id="f_f" type="text" spellcheck="false" autocomplete="off" data-field="f" aria-label="함수 f(x)" value="${esc(cfg.f)}"><span class="hint">${esc(hintOf(cfg))}</span></div><div class="preview" id="fPreview"></div>`;
   const last = cfg.pieces.length - 1;
   const rows = cfg.pieces.map((p, i) => i < last
     ? `<div class="piece"><span>x &lt;</span><input class="tf until" type="text" spellcheck="false" autocomplete="off" data-piece="${i}" data-part="until" aria-label="${i + 1}번 구간의 끝" value="${esc(p.until)}"><span>이면</span><input class="tf" type="text" spellcheck="false" autocomplete="off" data-piece="${i}" data-part="expr" aria-label="${i + 1}번 구간의 식" value="${esc(p.expr)}"><button type="button" class="x" data-unpiece="${i}" aria-label="${i + 1}번 구간 빼기">×</button></div>`
@@ -174,7 +198,7 @@ function renderSheet() {
   for (const el of $$('[data-sheet]')) { const v = S.sheet[el.dataset.sheet]; if (el.type === 'checkbox') el.checked = !!v; else if (document.activeElement !== el) el.value = v ?? ''; }
 }
 function renderSaved() {
-  $('savedList').innerHTML = S.saved.map((e, i) => `<li class="${S.draft.editing === i ? 'editing' : ''}"><span>${i + 1}. ${esc(prettyExpr(e.cfg.f, e.cfg.params))} · 소문항 ${e.items.length} · 그림 ${e.figures.length}</span><span class="acts"><button type="button" class="mini" data-edit="${i}">고치기</button><button type="button" class="x" data-smove="${i}" data-dir="-1" aria-label="${i + 1}번 위로">↑</button><button type="button" class="x" data-smove="${i}" data-dir="1" aria-label="${i + 1}번 아래로">↓</button><button type="button" class="x" data-unsave="${i}" aria-label="${i + 1}번 빼기">×</button></span></li>`).join('');
+  $('savedList').innerHTML = S.saved.map((e, i) => `<li class="${S.draft.editing === i ? 'editing' : ''}"><span>${i + 1}. ${esc(exampleLabel(e.cfg))} · 소문항 ${e.items.length} · 그림 ${e.figures.length}</span><span class="acts"><button type="button" class="mini" data-edit="${i}">고치기</button><button type="button" class="x" data-smove="${i}" data-dir="-1" aria-label="${i + 1}번 위로">↑</button><button type="button" class="x" data-smove="${i}" data-dir="1" aria-label="${i + 1}번 아래로">↓</button><button type="button" class="x" data-unsave="${i}" aria-label="${i + 1}번 빼기">×</button></span></li>`).join('');
   $('savedCount').textContent = S.saved.length ? `담은 예제 ${S.saved.length}개 (Word에 이 순서로 들어갑니다). 다른 PC로 옮기려면 '예제 모음 저장'을 쓰십시오.` : "담은 예제가 없으면 '예제 만들기'에서 만드는 예제를 출력합니다.";
 }
 function setSeg(key, value) {
@@ -226,7 +250,7 @@ function draw() {
     S.drawingKey = key;
     const meta = key === 'pin' ? PANELS[S.pin.panel](ctx, w, h, C, { ...S.pin.cfg, s: S.cfg.s }, S.pin.R, null) : PANELS[key](ctx, w, h, C, cfg, S.R, S.pin?.panel === key ? S.pin : null);
     if (key === 'pin') meta.title = `고정: ${meta.title}`;
-    S.frames[key] = { ...meta.frame, probe: meta.probe, pick: meta.pick, snap: meta.snap };
+    S.frames[key] = { ...meta.frame, probe: meta.probe, pick: meta.pick, snap: meta.snap, probeXY: meta.probeXY };
     el.querySelector('.pt').textContent = meta.title;
     const html = legendHtml(meta.legend), lg = el.querySelector('.legend');
     if (lg.innerHTML !== html) lg.innerHTML = html;
@@ -237,7 +261,7 @@ function draw() {
   }
   S.drawingKey = '';
   if (S.tab === 'summary') renderTabs(false);
-  $('tOut').textContent = ['wave', 'membrane', 'heat'].filter(id => cfg.on[id] && S.R[id]).map(id => `${(cfg.prob?.domain === 'disk' ? { wave: '막', heat: '원판' } : { wave: '현', membrane: '막', heat: '막대' })[id]} t = ${fmt(timeOf(S.R[id], cfg), 3)}`).join(' · ');
+  $('tOut').textContent = ['wave', 'membrane', 'heat'].filter(id => cfg.on[id] && S.R[id] && !(id === 'wave' && cfg.on.membrane)).map(id => `${(cfg.prob?.domain === 'disk' ? { wave: '막', heat: '원판' } : { wave: '현', membrane: '막', heat: '막대' })[id]} t = ${fmt(timeOf(S.R[id], cfg), 3)}`).join(' · ');
   $('tSlider').value = S.cfg.s;
 }
 /** 그래프 위의 펜 자국, 점 표시, 마우스 위치 세로선을 그립니다(그래프와 따로 지웁니다). */
@@ -280,7 +304,7 @@ function showProbe(el, e) {
   const x = xAt(el, e.clientX), f = S.frames[el.dataset.panel], tip = $('probe');
   if (x === null || !f || x < f.xr[0] || x > f.xr[1]) { tip.hidden = true; S.hover = null; return; }
   S.hover = { key: el.dataset.panel, x };
-  tip.innerHTML = [`x = ${fmt(x, 3)}`, ...f.probe(x).map(([k, v]) => `${esc(k)} = ${fmt(v, 4)}`)].join('<br>');
+  tip.innerHTML = f.probeXY ? f.probeXY(x, yAt(el, e.clientY)).map(esc).join('<br>') : [`x = ${fmt(x, 3)}`, ...f.probe(x).map(([k, v]) => `${esc(k)} = ${fmt(v, 4)}`)].join('<br>');
   const col = document.querySelector('.plotCol').getBoundingClientRect();
   tip.style.left = `${e.clientX - col.left + 14}px`; tip.style.top = `${e.clientY - col.top + 10}px`;
   tip.hidden = false;
@@ -329,14 +353,24 @@ function exampleBody(d, kinds, items, figs) {
     <div class="row"><button type="button" class="btn primary" id="saveExample">${d.editing === null ? '이 예제 담기' : `예제 ${d.editing + 1}에 저장`}</button>${d.editing === null ? '' : '<button type="button" class="btn" id="newExample">새 예제 만들기</button>'}</div>
     <h4>미리보기</h4><div class="doc" id="exPreview"></div></div>`;
 }
+/** 그림 미리보기(Word와 같은 그림). scale은 출력 화면처럼 작게 보일 때 씁니다. */
+function figuresPreviewHtml(figs, auto, scale = 1) {
+  return figs.map((f, i) => { try { const img = figurePreview(f); return `<figure class="pv"><img alt="${esc(img.caption)}" src="${img.png}" style="width:${Math.round(img.width * 100 * scale)}%"><figcaption>그림 ${i + 1}. ${esc(img.caption)}${auto ? ' (자동)' : ''}</figcaption></figure>`; } catch (e) { return `<p class="warn">그림 ${i + 1}: ${esc(e.message)}</p>`; } }).join('');
+}
+/** 담은 예제 목록의 이름: 11–12장은 f(x), 13장은 주제와 입력값. */
+function exampleLabel(cfg) {
+  const p = cfg.prob ?? {};
+  if (unitOf(p) !== 'complex') return prettyExpr(cfg.f, cfg.params);
+  const d = DOMAINS.find(x => x.id === p.domain)?.label ?? '';
+  return `${d}: ${p.domain === 'carith' ? `z₁ = ${cfg.z1}, z₂ = ${cfg.z2}` : p.domain === 'croot' ? `z = ${cfg.zr}, n = ${cfg.nRoot}` : `f(z) = ${cfg.fz}`}`;
+}
 function renderExamplePreview() {
   const el = $('exPreview');
   if (!el || !S.R || !S.good) return;
   const cfg = S.good, items = S.draft.items;
   try {
     // 그림은 Word와 같이 문제 다음에, 같은 그림으로 보입니다(담은 그림이 없으면 켠 개념의 그래프가 자동으로).
-    const auto = !S.draft.figures.length, figs = S.sheet.graph ? exampleFigures(S.draft.figures, cfg, S.cfg.s) : [];
-    const figHtml = figs.map((f, i) => { try { const img = figurePreview(f); return `<figure class="pv"><img alt="${esc(img.caption)}" src="${img.png}" style="width:${Math.round(img.width * 100)}%"><figcaption>그림 ${i + 1}. ${esc(img.caption)}${auto ? ' (자동)' : ''}</figcaption></figure>`; } catch (e) { return `<p class="warn">그림 ${i + 1}: ${esc(e.message)}</p>`; } }).join('');
+    const figHtml = S.sheet.graph ? figuresPreviewHtml(exampleFigures(S.draft.figures, cfg, S.cfg.s), !S.draft.figures.length) : '';
     el.innerHTML = `<h3>문제</h3>${items.map((it, k) => blocksHtml(itemBlocks(it.text, k, it.points))).join('')}${figHtml}<h3>풀이</h3>${items.map((it, k) => blocksHtml(itemBlocks(solutionOf(it, cfg, S.R) || '(풀이 없음)', k))).join('')}`;
   } catch (e) { el.textContent = e.message; }
 }
@@ -402,8 +436,8 @@ function editSaved(i) {
 
 /* ── 처음 안내와 도움말 ─────────────────────────────── */
 const TOUR = [
-  ['#problem', '문제를 정합니다', '방정식(함수 전개·파동·열·라플라스), 영역, 끝·변의 조건을 고릅니다. 아래에 교재의 어느 절인지 나옵니다. 사인 급수인지 코사인 급수인지, 급수인지 적분인지는 고르지 않습니다. 영역과 양 끝 조건이 정합니다.'],
-  ['#baseFields', '함수를 입력합니다', 'x^2, sin x, |x|처럼 씁니다. 칸 이름에 이 함수의 뜻(초기 변위, 초기 온도 등)과 구간이 나옵니다. 구간마다 식이 다르면 "구간별"을 고릅니다. 아래 미리보기로 제대로 들어갔는지 확인합니다.'],
+  ['#problem', '문제를 정합니다', '먼저 단원(11–12장 / 13장 복소함수)을 고릅니다. 13장은 주제를 바로 고르고, 11–12장은 방정식(함수 전개·파동·열·라플라스), 영역, 끝·변의 조건을 고릅니다. 아래에 교재의 어느 절인지 나옵니다. 사인 급수인지 코사인 급수인지, 급수인지 적분인지는 고르지 않습니다. 영역과 양 끝 조건이 정합니다.'],
+  ['#baseFields', '함수를 입력합니다', 'x^2, sin x, |x|처럼 쓰거나 "교재 예제 고르기"에서 고릅니다. 칸 이름에 이 함수의 뜻(초기 변위, 초기 온도 등)과 구간이 나옵니다. 구간마다 식이 다르면 "구간별"을 고릅니다. 아래 미리보기로 제대로 들어갔는지 확인합니다.'],
   ['#stageBar', '풀이 단계를 따라갑니다', '그래프 위 줄에 교재의 절과 풀이 단계(변수분리와 고유값 문제 → 전개 → 해)가 있습니다. 단계를 누르면 그 단계의 그래프로 바뀌고, 바로 아래에 그 단계의 교재 수식과 설정이 나옵니다. 전개 단계에서는 부분합·계수의 의미·계수 크기·도약을 골라 봅니다. 문제를 바꾼 것은 Ctrl+Z로 되돌립니다.'],
   ['.tools', '그래프를 살펴봅니다', '그래프 위에 마우스를 올리면 값이 보입니다. Ctrl+휠로 확대, 끌어서 이동, 더블클릭으로 원래대로 돌아갑니다. 그래프를 누른 뒤 키보드(←→ 값 읽기, +/− 확대, Enter 점)로도 다룹니다. "고정(비교)"은 지금 결과를 남겨 비교하고, "그래프 담기"는 이 장면을 예제의 그림으로 넣습니다.'],
   ['#bottom', '요약과 개념 설명', '아래 탭에서 요약(그래프 값 표 포함)과 개념 설명을 봅니다. 개념 설명은 "고치기"로 바꿀 수 있습니다. 가운데 줄을 끌어 이 칸의 높이를 바꿉니다.'],
@@ -537,6 +571,10 @@ document.addEventListener('change', e => {
   else if (d.ffield === 'size') { S.draft.figures[+d.f].size = t.value; S.draft.dirty = true; renderExamplePreview(); persist(); }
   else if (d.sheet) { S.sheet[d.sheet] = t.type === 'checkbox' ? t.checked : t.value; persist(); }
   else if (t.id === 'addKind' && t.value) { const it = newItem(t.value); S.draft.items.push(it); S.draft.custom = true; S.draft.dirty = true; syncDraft(); rerenderTab(); persist(); }
+  else if (d.preset && t.value) {   // 교재 예제 고르기
+    pushUndo(); S.cfg[d.preset] = t.value; if (d.preset === 'f') S.cfg.fMode = 'single';
+    renderSettings(); recompute(); setStatus(`교재 예제로 바꿨습니다: ${t.selectedOptions[0].textContent}`, { label: '되돌리기', fn: undo });
+  }
   else if (t.id === 'rateSel') S.rate = +t.value;
   else if (t.id === 'libFile' && t.files[0]) {
     const reader = new FileReader();
@@ -544,6 +582,8 @@ document.addEventListener('change', e => {
     reader.readAsText(t.files[0], 'utf-8');
   }
 });
+// 끝·변 조건을 펼친 상태를 기억합니다(다시 그려도 그대로).
+document.addEventListener('toggle', e => { if (e.target.matches?.('details.sides')) S.sidesOpen = e.target.open; }, true);
 document.addEventListener('keydown', e => {
   if (S.menuOpen) {
     const items = $$('.menu-list:not([hidden]) button'), i = items.indexOf(document.activeElement), tops = $$('.menu-top'), cur = tops.findIndex(x => x.getAttribute('aria-expanded') === 'true');
