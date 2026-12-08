@@ -15,12 +15,22 @@ const newItem = kind => ({ kind, text: '', edited: false, auto: kind !== 'free',
 const autoItems = cfg => Object.entries(KINDS).filter(([, v]) => v.auto && cfg.on[v.concept]).map(([kind]) => newItem(kind));
 const missing = kind => { const c = KINDS[kind].concept; return `(이 소문항에 필요한 개념 '${conceptOf(c).title}'이 꺼져 있습니다. 문제나 전개 단계의 그래프를 바꾸거나 문장을 직접 쓰십시오.)`; };
 const symMarkup = model => model.sym === 'odd' ? '기함수이므로 $a_n = 0$인 사인 급수입니다.' : model.sym === 'even' ? '우함수이므로 $b_n = 0$인 코사인 급수입니다.' : '대칭이 없어 사인 항과 코사인 항이 모두 나옵니다.';
-/** 대략 계수(중점 적분, 차수 NMAX까지). 0인 계수를 정밀 적분하지 않도록 먼저 거릅니다. */
+/** 대략 계수 n → cₙ(중점 2048점). 함숫값은 한 번만 구하고 계수는 필요한 차수만 계산합니다. 0인 계수를 정밀 적분하지 않도록 먼저 거릅니다. */
 const COARSE_EIGEN = new WeakMap();
-function coarseEigen(fam, fn, L) { const memo = COARSE_EIGEN.get(fn) ?? new Map(), key = `${fam.key ?? fam.id}|${L}`; COARSE_EIGEN.set(fn, memo); if (!memo.has(key)) memo.set(key, eigenCoefficients(fam, fn, L, NMAX)); return memo.get(key); }
+function coarseEigen(fam, fn, L) {
+  const memo = COARSE_EIGEN.get(fn) ?? new Map(), key = `${fam.key ?? fam.id}|${L}`;
+  COARSE_EIGEN.set(fn, memo);
+  if (!memo.has(key)) {
+    const [a, b] = spanOf(fam, L), m = 2048, h = (b - a) / m, xs = Array.from({ length: m }, (_, j) => a + (j + .5) * h), w = fam.w;
+    const v = xs.map(x => fn(x) * (w ? w(x) : 1)), ok = v.every(Number.isFinite), cache = [];
+    memo.set(key, n => { if (!ok) return Infinity; if (cache[n] === undefined) { let s = 0; for (let j = 0; j < m; j++) s += v[j] * fam.phi(n, xs[j], L); cache[n] = s * h / normOf(fam, n, L); } return cache[n]; });
+  }
+  return memo.get(key);
+}
 /** 0이 아닌 정밀 계수: 대략값이 tol의 1%보다 작으면 0으로 봅니다. */
-const fineNonzero = (fam, fn, L, n, tol) => Math.abs(coarseEigen(fam, fn, L)[n]) < tol * .01 ? 0 : fineEigen(fam, fn, L, n);
-const firstNonzero = (get, count, tol) => { const out = []; for (let n = 1; n <= NMAX && out.length < count; n++) if (Math.abs(get(n)) >= tol) out.push(n); return out; };
+const fineNonzero = (fam, fn, L, n, tol) => Math.abs(coarseEigen(fam, fn, L)(n)) < tol * .01 ? 0 : fineEigen(fam, fn, L, n);
+/** 0이 아닌 계수의 차수(앞에서 count개). 찾은 뒤 0이 60개 이어지면 더 없는 것으로 봅니다(높은 차수의 정밀 적분을 줄임). */
+const firstNonzero = (get, count, tol) => { const out = []; for (let n = 1; n <= NMAX && out.length < count && !(out.length && n - out.at(-1) > 60); n++) if (Math.abs(get(n)) >= tol) out.push(n); return out; };
 const valueEq = (name, pairs) => `$$${pairs.map(([n, v]) => { const e = exact(v); return `${name}_{${n}} ${rel(e)} ${e.text}`; }).join(',\\quad ')},\\ \\ldots$$`;
 const EXACT_NOTE = '= 로 적은 값은 수치 적분 결과와 맞는 정확한 꼴이고, ≈ 로 적은 값은 근삿값입니다. 출제 전에 확인하십시오.';
 /** 고유함수 전개의 풀이 줄: 고유함수와 고유값 → 계수 식 → (닫힌 꼴) → 계수 값. 모든 고유함수 종류에 같은 틀을 씁니다.
