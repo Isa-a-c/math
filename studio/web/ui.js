@@ -334,7 +334,10 @@ function renderExamplePreview() {
   if (!el || !S.R || !S.good) return;
   const cfg = S.good, items = S.draft.items;
   try {
-    el.innerHTML = `<h3>문제</h3>${items.map((it, k) => blocksHtml(itemBlocks(it.text, k, it.points))).join('')}${S.draft.figures.map((f, i) => `<p class="hint">[그림 ${i + 1}] ${esc(f.caption || '그래프')}</p>`).join('')}<h3>풀이</h3>${items.map((it, k) => blocksHtml(itemBlocks(solutionOf(it, cfg, S.R) || '(풀이 없음)', k))).join('')}`;
+    // 그림은 Word와 같이 문제 다음에, 같은 그림으로 보입니다(담은 그림이 없으면 켠 개념의 그래프가 자동으로).
+    const auto = !S.draft.figures.length, figs = S.sheet.graph ? exampleFigures(S.draft.figures, cfg, S.cfg.s) : [];
+    const figHtml = figs.map((f, i) => { try { const img = figurePreview(f); return `<figure class="pv"><img alt="${esc(img.caption)}" src="${img.png}" style="width:${Math.round(img.width * 100)}%"><figcaption>그림 ${i + 1}. ${esc(img.caption)}${auto ? ' (자동)' : ''}</figcaption></figure>`; } catch (e) { return `<p class="warn">그림 ${i + 1}: ${esc(e.message)}</p>`; } }).join('');
+    el.innerHTML = `<h3>문제</h3>${items.map((it, k) => blocksHtml(itemBlocks(it.text, k, it.points))).join('')}${figHtml}<h3>풀이</h3>${items.map((it, k) => blocksHtml(itemBlocks(solutionOf(it, cfg, S.R) || '(풀이 없음)', k))).join('')}`;
   } catch (e) { el.textContent = e.message; }
 }
 /** 설정이 바뀌면 고치지 않은 문장을 새 값으로 바꿉니다. 입력 중인 칸은 건드리지 않습니다. */
@@ -531,7 +534,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset;
   if (d.ifield === 'auto') { const it = S.draft.items[+d.i]; it.auto = t.checked; S.draft.dirty = true; const slot = t.closest('.item')?.querySelector('.warnslot'); if (slot) slot.innerHTML = itemWarn(it, +d.i); renderExamplePreview(); persist(); }
-  else if (d.ffield === 'size') { S.draft.figures[+d.f].size = t.value; S.draft.dirty = true; persist(); }
+  else if (d.ffield === 'size') { S.draft.figures[+d.f].size = t.value; S.draft.dirty = true; renderExamplePreview(); persist(); }
   else if (d.sheet) { S.sheet[d.sheet] = t.type === 'checkbox' ? t.checked : t.value; persist(); }
   else if (t.id === 'addKind' && t.value) { const it = newItem(t.value); S.draft.items.push(it); S.draft.custom = true; S.draft.dirty = true; syncDraft(); rerenderTab(); persist(); }
   else if (t.id === 'rateSel') S.rate = +t.value;

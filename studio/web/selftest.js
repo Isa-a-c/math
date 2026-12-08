@@ -284,7 +284,9 @@ window.STUDIO_SELFTEST = () => {
   const cap = document.querySelector('[data-ffield="caption"]'); cap.value = '내 그림'; fire(cap, 'input');
   const sz = document.querySelector('[data-ffield="size"]'); sz.value = 'small'; fire(sz, 'change');
   check(S.draft.figures[0].caption === '내 그림' && S.draft.figures[0].size === 'small', '그림 설명과 크기');
+  { const im = $('exPreview').querySelectorAll('figure.pv img'); check(im.length === 1 && im[0].src.startsWith('data:image/png') && im[0].style.width === '55%' && $('exPreview').querySelector('figcaption').textContent.includes('내 그림') && $('exPreview').innerHTML.indexOf('figure') < $('exPreview').innerHTML.indexOf('풀이</h3>'), '미리보기에 담은 그림이 Word와 같이 보임(문제 다음, 설명·크기 반영)'); }
   $('saveExample').click(); check(S.saved.length === 1 && S.saved[0].items.length === 3 && S.saved[0].figures.length === 1 && !S.draft.custom && S.draft.items.length === 2, '이 예제 담기');
+  check($('exPreview').querySelectorAll('figure.pv img').length === panelIds(S.good).length && $('exPreview').textContent.includes('(자동)'), '담은 그림이 없으면 미리보기에 자동 그림(Word와 같음)');
   document.querySelector('[data-edit="0"]').click();
   check(S.draft.editing === 0 && S.draft.items[0].edited && S.page === 'make' && $('saveExample').textContent.includes('예제 1'), '담은 예제 고치기');
   $('saveExample').click(); check(S.saved.length === 1 && S.draft.editing === null, '고친 예제 저장');

@@ -75,7 +75,7 @@ function drawInk(ctx, f, ink, marks, C) {
   }
 }
 /** 그림 하나를 흰 배경으로 그립니다(PNG와 고칠 수 있는 SVG). 그림을 담을 때의 설정·시간·확대 범위·펜 표시를 그대로 씁니다. */
-function figureImage(fig) {
+function figureImage(fig, withSvg = true) {
   const cfg = mergeCfg(fig.cfg), R = compute(cfg), canvas = $('exportCanvas'), theme = document.documentElement.dataset.theme, zoom = S.zoom, key = S.drawingKey;
   document.documentElement.dataset.theme = 'light';
   S.drawingKey = 'export'; S.zoom = fig.zoom ? { panel: 'export', xr: fig.zoom } : null;
@@ -84,12 +84,29 @@ function figureImage(fig) {
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
     const meta = PANELS[fig.panel](ctx, w, h, C, cfg, R, null);
     drawInk(ctx, { ...meta.frame, probe: meta.probe, pick: meta.pick, snap: meta.snap }, fig.ink, fig.marks, C);
-    const svgCtx = new SvgContext(Math.round(w), Math.round(h));
-    PANELS[fig.panel](svgCtx, w, h, C, cfg, R, null);
-    drawInk(svgCtx, { ...meta.frame, probe: meta.probe, pick: meta.pick, snap: meta.snap }, fig.ink, fig.marks, C);
-    return { png: canvas.toDataURL('image/png'), svg: svgCtx.toString(), caption: String(fig.caption ?? '').trim() || `${meta.title} (${meta.legend.map(([, t]) => t.replace(/<[^>]+>/g, '')).join(', ')})`, ratio: h / w, width: FIG_WIDTH[fig.size] ?? .8 };
+    let svg = '';
+    if (withSvg) {
+      const svgCtx = new SvgContext(Math.round(w), Math.round(h));
+      PANELS[fig.panel](svgCtx, w, h, C, cfg, R, null);
+      drawInk(svgCtx, { ...meta.frame, probe: meta.probe, pick: meta.pick, snap: meta.snap }, fig.ink, fig.marks, C);
+      svg = svgCtx.toString();
+    }
+    return { png: canvas.toDataURL('image/png'), svg, auto: `${meta.title} (${meta.legend.map(([, t]) => t.replace(/<[^>]+>/g, '')).join(', ')})`, caption: String(fig.caption ?? '').trim() || `${meta.title} (${meta.legend.map(([, t]) => t.replace(/<[^>]+>/g, '')).join(', ')})`, ratio: h / w, width: FIG_WIDTH[fig.size] ?? .8 };
   } finally { document.documentElement.dataset.theme = theme; S.zoom = zoom; S.drawingKey = key; }
 }
+/** 미리보기용 그림(PNG만). 같은 그림(설정·시간·확대·펜 표시)은 다시 그리지 않습니다. 설명과 크기는 그때그때 붙입니다. */
+const FIG_PREVIEW = new Map();
+function figurePreview(fig) {
+  const key = JSON.stringify([fig.panel, fig.cfg, fig.zoom ?? null, fig.ink ?? [], fig.marks ?? []]);
+  if (!FIG_PREVIEW.has(key)) {
+    if (FIG_PREVIEW.size > 40) FIG_PREVIEW.delete(FIG_PREVIEW.keys().next().value);
+    FIG_PREVIEW.set(key, figureImage({ ...fig, caption: '' }, false));
+  }
+  const img = FIG_PREVIEW.get(key);
+  return { ...img, caption: String(fig.caption ?? '').trim() || img.auto, width: FIG_WIDTH[fig.size] ?? .8 };
+}
+/** 예제의 그림 목록: 담은 그림, 없으면 Word처럼 켠 개념의 그래프(자동). */
+const exampleFigures = (figures, cfg, s) => figures.length ? figures : panelIds(cfg).map(panel => ({ panel, cfg: { ...cfg, s }, size: 'mid' }));
 const currentExample = () => ({ cfg: copy({ ...S.good, s: S.cfg.s }), items: copy(S.draft.items), figures: copy(S.draft.figures) });
 /** 개념 설명, 문제, 그림, 풀이를 문서 조각으로 모읍니다. 담은 예제가 없으면 지금 만드는 예제를 씁니다. */
 function exportBlocks() {
