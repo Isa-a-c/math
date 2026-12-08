@@ -15,6 +15,8 @@ const sup = (b, s) => { b = node(b); s = node(s); return { h: `${b.h}<sup>${s.h}
 const frac = (a, b) => { a = node(a); b = node(b); return { h: `<span class="frac"><span>${a.h}</span><span>${b.h}</span></span>`, o: `<m:f><m:num>${a.o}</m:num><m:den>${b.o}</m:den></m:f>` }; };
 const nary = (symbol, lo, hi, body, html) => { lo = node(lo); hi = node(hi); return { h: html(lo.h, hi.h) + body.h, o: `<m:nary><m:naryPr><m:chr m:val="${symbol}"/><m:limLoc m:val="${symbol === '∑' ? 'undOvr' : 'subSup'}"/>${lo.h ? '' : '<m:subHide m:val="1"/>'}${hi.h ? '' : '<m:supHide m:val="1"/>'}</m:naryPr><m:sub>${lo.o}</m:sub><m:sup>${hi.o}</m:sup><m:e>${body.o}</m:e></m:nary>` }; };
 const integral = (lo, hi, ...body) => nary('∫', lo, hi, cat(...body), (l, h) => `<span class="int"><span class="ig">∫</span><span class="lim"><span>${h}</span><span>${l}</span></span></span>`);
+/** 닫힌 경로 적분 ∮ (Word에서도 ∮ 기호의 n항 연산자) */
+const ointegral = (lo, hi, ...body) => nary('∮', lo, hi, cat(...body), (l, h) => `<span class="int"><span class="ig">∮</span><span class="lim"><span>${h}</span><span>${l}</span></span></span>`);
 const sum = (lo, hi, ...body) => nary('∑', lo, hi, cat(...body), (l, h) => `<span class="sum"><small>${h}</small><span class="sg">Σ</span><small>${l}</small></span>`);
 const fn = (name, ...arg) => { const a = cat(...arg); return { h: `${esc(name)} ${a.h}`, o: `<m:func><m:fName>${omr(name, true)}</m:fName><m:e>${a.o}</m:e></m:func>` }; };
 const root = (...x) => { const a = cat(...x); return { h: `√(${a.h})`, o: `<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/><m:e>${a.o}</m:e></m:rad>` }; };
@@ -80,10 +82,10 @@ function tex(src) {
       if (name in TEX_SPACE) return U(TEX_SPACE[name]);
       if (name === 'frac') { const a = arg(); return frac(a, arg()); }
       if (name === 'sqrt') return root(arg());
-      if (name === 'bar' || name === 'overline') {   // 켤레 z̄: 글자마다 윗줄(결합 문자)
+      if (name === 'bar' || name === 'overline' || name === 'dot') {   // 켤레 z̄(윗줄), 도함수 ż(윗점): 글자마다 결합 문자
         let raw = '';
         if (peek() === '{') { i++; while (i < toks.length && toks[i] !== '}') raw += toks[i++]; i++; } else raw = toks[i++] ?? '';
-        return T(raw.split('').map(ch => ch + '\u0304').join(''));
+        return T(raw.split('').map(ch => ch + (name === 'dot' ? '\u0307' : '\u0304')).join(''));
       }
       if (name === 'text' || name === 'mathrm') {
         if (peek() !== '{') return U('');
@@ -93,11 +95,11 @@ function tex(src) {
         i++;
         return U(text);
       }
-      if (name === 'int' || name === 'sum') {
+      if (name === 'int' || name === 'sum' || name === 'oint') {
         let lo = U(''), hi = U('');
         for (;;) { const n = peek(); if (n === '_') { i++; lo = arg(); } else if (n === '^') { i++; hi = arg(); } else break; }
         const body = seq(['}', ')'], true);
-        return name === 'int' ? integral(lo, hi, body) : sum(lo, hi, body);
+        return name === 'int' ? integral(lo, hi, body) : name === 'oint' ? ointegral(lo, hi, body) : sum(lo, hi, body);
       }
       if (TEX_FUNCTIONS.includes(name)) return fnWord(name);
       if (name === 'left' || name === 'right') return U('');

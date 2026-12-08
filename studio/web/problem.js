@@ -11,7 +11,9 @@ const EQUATIONS = [
   { id: 'complex', label: '복소수와 복소함수', unit: 'complex', role: '복소수·복소함수' },   // 13장: 방정식 줄에는 보이지 않고 '단원' 줄에서 고릅니다.
 ];
 /** 단원: 11–12장(방정식 × 영역)과 13장(주제를 바로 고름). */
-const UNITS = [['pde', 'Fourier·편미분방정식 (11–12장)'], ['complex', '복소함수 (13장)']];
+const UNITS = [['pde', 'Fourier·편미분방정식 (11–12장)'], ['complex', '복소해석 13–18장']];
+/** 복소해석 단원의 장 이름(13장 복소함수, 14장 복소적분, …)입니다. */
+const CHAPTER_NAMES = { '13장': '13장 복소함수', '14장': '14장 복소적분', '15장': '15장 멱급수', '16장': '16장 Laurent·유수', '17장': '17장 등각사상', '18장': '18장 포텐셜' };
 const unitOf = p => EQUATIONS.find(e => e.id === p.eq)?.unit ?? 'pde';
 const DOMAINS = [
   { id: 'periodic', label: '주기 (−L, L)', where: '한 주기 −L < x < L', lLabel: '반주기 L (주기 2L)', why: '주기 영역은 함수 전개에만 씁니다.' },
@@ -24,10 +26,12 @@ const DOMAINS = [
   { id: 'sphere', label: '구 (Legendre)', where: '−1 < x < 1 (구에서는 x = cos φ)', fixedL: 1, why: '구는 Fourier–Legendre 급수와 구의 전위(라플라스 방정식)에 있습니다.',
     sides: [['right', '전위를 구할 곳']], vars: [['phi', 'acos(x)']] },
   // 13장의 주제(단원 '복소함수'에서 고름)
-  { id: 'carith', label: '복소수의 연산', unit: 'complex', why: '13장 주제입니다.' },
-  { id: 'croot', label: '극형식·거듭제곱근', unit: 'complex', why: '13장 주제입니다.' },
-  { id: 'cmap', label: '복소함수와 사상', unit: 'complex', why: '13장 주제입니다.' },
-  { id: 'ccr', label: 'Cauchy–Riemann', unit: 'complex', why: '13장 주제입니다.' },
+  { id: 'carith', label: '복소수의 연산', unit: 'complex', ch: '13장' },
+  { id: 'croot', label: '극형식·거듭제곱근', unit: 'complex', ch: '13장' },
+  { id: 'cmap', label: '복소함수와 사상', unit: 'complex', ch: '13장' },
+  { id: 'ccr', label: 'Cauchy–Riemann', unit: 'complex', ch: '13장' },
+  { id: 'cline', label: '복소 선적분', unit: 'complex', ch: '14장' },
+  { id: 'ccauchy', label: 'Cauchy 적분', unit: 'complex', ch: '14장' },
 ];
 /** 경계 조건을 담는 문제의 칸입니다. 어느 칸을 고르게 할지는 영역(sides)과 주제(ends)가 정합니다. */
 const SIDE_KEYS = ['left', 'right', 'bottom', 'top'];

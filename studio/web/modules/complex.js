@@ -209,13 +209,13 @@ function cFunction(cfg) {
 }
 /** 잘 알려진 함수의 u, v와 도함수(교재 13.5–13.7). 식을 공백 없이 비교합니다. */
 const KNOWN_FUNCS = {
-  'exp(z)': { u: 'e^x\\cos y', v: 'e^x\\sin y', d: 'e^z', note: '주기 $2\\pi i$: 가로줄 $y = c$는 반직선으로, 세로줄 $x = c$는 원으로 옮겨집니다.' },
-  'e^z': { u: 'e^x\\cos y', v: 'e^x\\sin y', d: 'e^z', note: '주기 $2\\pi i$: 가로줄 $y = c$는 반직선으로, 세로줄 $x = c$는 원으로 옮겨집니다.' },
-  'sin(z)': { u: '\\sin x\\cosh y', v: '\\cos x\\sinh y', d: '\\cos z', note: '실수축에서는 실수 사인이지만 허수 방향으로는 $\\cosh y$로 커지므로 유계가 아닙니다.' },
-  'cos(z)': { u: '\\cos x\\cosh y', v: '-\\sin x\\sinh y', d: '-\\sin z', note: '실수축에서는 실수 코사인이지만 허수 방향으로는 유계가 아닙니다.' },
-  'sinh(z)': { u: '\\sinh x\\cos y', v: '\\cosh x\\sin y', d: '\\cosh z', note: '$\\sinh z = -i\\sin(iz)$입니다.' },
-  'cosh(z)': { u: '\\cosh x\\cos y', v: '\\sinh x\\sin y', d: '\\sinh z', note: '$\\cosh z = \\cos(iz)$입니다.' },
-  '1/z': { u: '\\frac{x}{x^2 + y^2}', v: '-\\frac{y}{x^2 + y^2}', d: '-\\frac{1}{z^2}', note: '원점에서 정의되지 않고, 원과 직선을 원과 직선으로 옮깁니다(반전).' },
+  'exp(z)': { u: 'e^x\\cos y', v: 'e^x\\sin y', d: 'e^z', anti: 'e^z', note: '주기 $2\\pi i$: 가로줄 $y = c$는 반직선으로, 세로줄 $x = c$는 원으로 옮겨집니다.' },
+  'e^z': { u: 'e^x\\cos y', v: 'e^x\\sin y', d: 'e^z', anti: 'e^z', note: '주기 $2\\pi i$: 가로줄 $y = c$는 반직선으로, 세로줄 $x = c$는 원으로 옮겨집니다.' },
+  'sin(z)': { u: '\\sin x\\cosh y', v: '\\cos x\\sinh y', d: '\\cos z', anti: '-\\cos z', note: '실수축에서는 실수 사인이지만 허수 방향으로는 $\\cosh y$로 커지므로 유계가 아닙니다.' },
+  'cos(z)': { u: '\\cos x\\cosh y', v: '-\\sin x\\sinh y', d: '-\\sin z', anti: '\\sin z', note: '실수축에서는 실수 코사인이지만 허수 방향으로는 유계가 아닙니다.' },
+  'sinh(z)': { u: '\\sinh x\\cos y', v: '\\cosh x\\sin y', d: '\\cosh z', anti: '\\cosh z', note: '$\\sinh z = -i\\sin(iz)$입니다.' },
+  'cosh(z)': { u: '\\cosh x\\cos y', v: '\\sinh x\\sin y', d: '\\sinh z', anti: '\\sinh z', note: '$\\cosh z = \\cos(iz)$입니다.' },
+  '1/z': { u: '\\frac{x}{x^2 + y^2}', v: '-\\frac{y}{x^2 + y^2}', d: '-\\frac{1}{z^2}', anti: '\\mathrm{Ln}\\,z', note: '원점에서 정의되지 않고, 원과 직선을 원과 직선으로 옮깁니다(반전).' },
   'Ln(z)': { u: '\\ln\\sqrt{x^2 + y^2}', v: '\\mathrm{Arg}\\,z', d: '\\frac{1}{z}', note: '$e^z$의 역함수(주값)입니다. 음의 실수축에서 허수부가 $2\\pi$만큼 뛰므로(가지 자름) 그곳에서는 해석적이지 않습니다.' },
 };
 KNOWN_FUNCS['ln(z)'] = KNOWN_FUNCS['log(z)'] = KNOWN_FUNCS['Ln(z)']; KNOWN_FUNCS['e^(z)'] = KNOWN_FUNCS['e^z'];

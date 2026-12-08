@@ -172,7 +172,7 @@ window.STUDIO_SELFTEST = () => {
       '복소 수식: e^(iπ) = −1, (1+i)² = 2i, iz, 2z+3i, Ln(−1) = iπ, √−4 = 2i, sin z, 모르는 글자 알림');
     reset({ prob: { eq: 'none', domain: 'periodic' } });
     prob('unit', 'complex');
-    check(S.cfg.prob.eq === 'complex' && $$('#problem [data-prob="domain"]').length === 4 && !$$('#problem [data-prob="eq"]').length && !$('f_f') && !$('f_L') && !$('f_N') && $('transport').hidden && recipe().includes('13장'), '단원 13장: 방정식·영역 대신 주제 4개, f(x)·L·N 칸 없음');
+    check(S.cfg.prob.eq === 'complex' && $$('#problem [data-prob="domain"]').length === 4 && $$('#problem [data-prob="cch"]').length >= 2 && !$$('#problem [data-prob="eq"]').length && !$('f_f') && !$('f_L') && !$('f_N') && $('transport').hidden && recipe().includes('13장'), '단원 13장: 방정식·영역 대신 주제 4개, f(x)·L·N 칸 없음');
     set({ z1: '3+4i', z2: '1-2i' });
     check(nz(S.R.carith.prod, [11, -2]) && nz(S.R.carith.quot, [-1, 2], 1e-12) && solutionText('carith', S.good, S.R).includes('-1 + 2i') && painted(), '복소수의 연산: (3+4i)(1−2i) = 11 − 2i, (3+4i)/(1−2i) = −1 + 2i');
     prob('domain', 'croot'); set({ zr: '1+i', nRoot: 3 });
@@ -204,6 +204,21 @@ window.STUDIO_SELFTEST = () => {
     check(!!document.querySelector('#problem details.sides summary') && document.querySelector('#problem details.sides summary').textContent.includes('고정') && !$('tOut').textContent.includes('현'), '막: 끝·변 조건을 접어 지금 값만 보임, 시간 표시는 막만');
     reset({ f: 'sin(x)', prob: { eq: 'wave', domain: 'interval' } }); const t0 = performance.now(); solutionText('wave', S.good, S.R); check(performance.now() - t0 < 300, `계수가 대부분 0인 함수의 풀이도 빠름 (${Math.round(performance.now() - t0)}ms)`);
     page('out'); check($('outPreview').querySelectorAll('figure.pv img').length >= 1, '출력 화면 미리보기에 그림'); page('viz'); }
+  // 14장: 복소 선적분과 Cauchy 적분
+  { const nz = (a, b, t = 1e-6) => cabs(csub(a, b)) < t;
+    reset({ prob: { eq: 'complex', domain: 'carith' } }); prob('cch', '14장');
+    check(S.cfg.prob.domain === 'cline' && $$('#problem [data-prob="domain"]').length === 2, '장 줄: 14장을 고르면 14장의 주제 2개');
+    reset({ fz: 'z^2', zA: '0', zB: '1+i', prob: { eq: 'complex', domain: 'cline' } });
+    check(nz(S.R.cline.exact, [-2 / 3, 2 / 3], 1e-12) && nz(S.R.cline.I1, [-2 / 3, 2 / 3]) && nz(S.R.cline.I2, [-2 / 3, 2 / 3]) && S.R.cline.same && solutionText('cline', S.good, S.R).includes('\\frac{1}{3}z^{3}') && painted() && recipe().includes('14장'), '∫ z² dz (0 → 1+i) = (1+i)³/3, 두 경로 같음');
+    set({ fz: 'conj(z)' }); check(nz(S.R.cline.I1, [1, 0]) && nz(S.R.cline.I2, [1, 1]) && !S.R.cline.same && solutionText('cline', S.good, S.R).includes('다릅니다'), '∫ z̄ dz: 선분 1, 꺾인 경로 1 + i (경로에 따라 다름)');
+    stage('value'); check(shown() === 'cint' && painted(), '누적 적분의 궤적');
+    prob('domain', 'ccauchy'); set({ fz: 'exp(z)', cz0: '0', ca: '0', crad: '1', cOrder: '0' });
+    check(nz(S.R.ccauchy.val, [0, 2 * PI], 1e-9) && S.R.ccauchy.agree && S.R.ccauchy.inside && painted() && recipe().includes('Cauchy'), '∮ eᶻ/z dz = 2πi (|z| = 1)');
+    set({ fz: 'z^3', cz0: '1', crad: '2', cOrder: '2' }); check(nz(S.R.ccauchy.val, [0, 6 * PI], 1e-8) && solutionText('ccauchy', S.good, S.R).includes('6\\pi i') &&solutionText('ccauchy', S.good, S.R).includes('f^{(2)}(z_0) = 6'), '∮ z³/(z−1)³ dz = 2πi·f″(1)/2! = 6πi');
+    set({ cz0: '3' }); check(nz(S.R.ccauchy.val, [0, 0], 1e-8) && !S.R.ccauchy.inside, 'z₀이 원 밖이면 0');
+    set({ fz: '1/z', cOrder: 'thm', crad: '1' }); check(nz(S.R.ccauchy.val, [0, 2 * PI], 1e-9) && solutionText('ccauchy', S.good, S.R).includes('특이점'), '∮ dz/z = 2πi: 적분정리의 조건(해석적) 불성립');
+    stage('deform'); check(shown() === 'cradius' && painted(), '반지름에 따른 적분값');
+    set({ fz: '1/(z^2+1)', crad: '2' }); check(cabs(S.R.ccauchy.val) < 1e-8 && S.R.ccauchy.curve.every(([q, v]) => !isFinite(v[0]) || cabs(v) < 10), '∮ 1/(z²+1) dz = 0 (|z| = 2), 특이점을 지나는 반지름은 비움'); }
   // 처음 함수: sin(x) (검사의 reset은 예전처럼 사각파 sign(x)를 씁니다)
   { const c0 = mergeCfg({}), R0 = compute(c0);
     check(DEFAULTS.f === 'sin(x)' && near(R0.series.b[1], 1, 1e-9) && R0.series.b.slice(2).every(v => Math.abs(v) < 1e-9) && solutionText('series', c0, R0).length > 0, '처음 함수 sin(x): b₁ = 1, 나머지 계수 0'); }

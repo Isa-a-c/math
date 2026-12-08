@@ -14,8 +14,10 @@ const segRow = (label, key, list, value, why = () => '') => `<div class="fld"><s
 function problemHtml(cfg) {
   const p = cfg.prob, heat = p.eq === 'heat', eqTex = topicOf(cfg).eqTex ?? EQUATIONS.find(e => e.id === p.eq).tex, unit = unitOf(p);
   let html = segRow('단원', 'unit', UNITS, unit);
-  if (unit === 'complex') {   // 13장: 주제를 바로 고릅니다.
-    html += segRow('주제', 'domain', DOMAINS.filter(d => d.unit === 'complex').map(d => [d.id, d.label]), p.domain);
+  if (unit === 'complex') {   // 13장~: 장을 고르고 그 장의 주제를 고릅니다.
+    const cds = DOMAINS.filter(d => d.unit === 'complex'), ch = DOMAINS.find(d => d.id === p.domain)?.ch, chs = [...new Set(cds.map(d => d.ch))];
+    html += segRow('장', 'cch', chs.map(c => [c, CHAPTER_NAMES[c] ?? c]), ch);
+    html += segRow('주제', 'domain', cds.filter(d => d.ch === ch).map(d => [d.id, d.label]), p.domain);
     const t = topicOf(cfg);
     return html + (t.note ? `<p class="hint">${esc(t.note(p))}</p>` : '');
   }
@@ -60,6 +62,7 @@ function changeProblem(key, value) {
   pushUndo();
   const p = S.cfg.prob, before = { domain: p.domain, role: roleOf(S.cfg), unit: unitOf(p) };
   if (key === 'unit') { if (value === 'complex') p.eq = 'complex'; else if (p.eq === 'complex') p.eq = 'none'; }
+  else if (key === 'cch') p.domain = DOMAINS.find(d => d.unit === 'complex' && d.ch === value)?.id ?? p.domain;   // 장을 바꾸면 그 장의 첫 주제
   else if (key === 'ends') p.left = p.right = value; else if (key === 'damp') p.damp = value === 'on'; else p[key] = value;
   normalizeProblem(p); S.cfg.stage = null;
   // 원판에서 쓰던 글자(r, R)나 구에서 쓰던 phi는 다른 영역에서 x, L이나 acos(x)로 바꿔 둡니다.
@@ -331,7 +334,7 @@ function exampleTabHtml() {
   const figs = figuresHtml();
   return exampleBody(d, kinds, items, figs);
 }
-const SETUP_KEYS = ['f', 'L', 'N', 'params', 'prob', 'look', 'kDamp', 'on', 'halfMode', 'coefKind', 'coefN', 'waveDomain', 'waveEnds', 'damping', 'g', 'c', 'heatDomain', 'alpha', 'bc', 'left', 'right', 'X', 'jumpIndex', 'wMax', 'b', 'h', 'M', 'hRobin', 'mAng', 'fz', 'z1', 'z2', 'zr', 'nRoot', 'cR', 'cGrid'];
+const SETUP_KEYS = ['f', 'L', 'N', 'params', 'prob', 'look', 'kDamp', 'on', 'halfMode', 'coefKind', 'coefN', 'waveDomain', 'waveEnds', 'damping', 'g', 'c', 'heatDomain', 'alpha', 'bc', 'left', 'right', 'X', 'jumpIndex', 'wMax', 'b', 'h', 'M', 'hRobin', 'mAng', 'fz', 'z1', 'z2', 'zr', 'nRoot', 'cR', 'cGrid', 'zA', 'zB', 'cz0', 'ca', 'crad', 'cOrder'];
 /** 그림을 담은 뒤 함수나 개념 설정이 바뀌었는지 봅니다(시간, 확대는 그림마다 다를 수 있어 보지 않습니다). */
 const sameSetup = (a, b) => SETUP_KEYS.every(k => JSON.stringify(a?.[k]) === JSON.stringify(b?.[k]));
 /** 문장을 직접 고쳤는데 자동 풀이가 켜져 있으면, 풀이가 설정의 함수 기준이라는 것을 알립니다. */

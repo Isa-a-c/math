@@ -21,7 +21,8 @@ const DEFAULTS = {
   mAng: 0, angular: false,                                 // 원판의 각 방향 차수 m(처음 모양 f(r)cos mθ). angular는 주제가 정합니다.
   b: '1', h: 'y<b/2 ? y : b-y', M: 8,                     // 막: 세로 길이 b, 처음 모양의 y 방향 h(y), 모드 수
   xMin: '', xMax: '', yMin: '', yMax: '', tEndWave: '', tEndHeat: '',      // 비우면 자동
-  fz: 'z^2', z1: '3+4i', z2: '1-2i', zr: '1+i', nRoot: 5, cR: '2', cGrid: 'rect',   // 13장: 복소함수 f(z), 복소수, 거듭제곱근 차수, 보는 범위, 격자
+  fz: 'z^2', z1: '3+4i', z2: '1-2i', zr: '1+i', nRoot: 5, cR: '2', cGrid: 'rect',
+  zA: '0', zB: '1+i', cz0: 'i', ca: '0', crad: '2', cOrder: '0',   // 14장: 선적분의 끝점, Cauchy 공식의 z₀·원·차수   // 13장: 복소함수 f(z), 복소수, 거듭제곱근 차수, 보는 범위, 격자
 };
 const SHEET = { title: '공업수학 예제', subtitle: '', concept: true, graph: true, solution: true, student: false, space: '8' };
 const copy = v => JSON.parse(JSON.stringify(v));

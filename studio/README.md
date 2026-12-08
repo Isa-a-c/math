@@ -45,6 +45,7 @@ python release.py                     # 빌드, ZIP, 한글 경로 배포 검사
 | `web/version.js` | 버전 |
 | `web/concepts.js` | 등록부: `defineConcept`(개념 모듈), `defineTopic`(주제), 모은 목록 `MODULES`, `TOPICS`, `PANELS` |
 | `web/modules/*.js` | 개념 모듈: 개념마다 계산(`compute`), 그래프(`panels`), 요약(`summary`), 소문항의 문장·풀이(`items`), 설명(`markup`), 그리고 그 개념을 쓰는 주제(`defineTopic`: 쓰는 모듈, 계산 값, 입력 칸, 양 끝·감쇠, 풀이 단계, 교재의 절) |
+| `web/modules/complex14.js` | 14장 복소적분: 선적분(두 경로, 누적 적분, 원시함수), Cauchy 적분정리·공식(원 적분, 반지름에 따른 값) |
 | `web/complex.js` | 13장 복소수 계산: 복소수 연산, 복소 수식 해석(`compileC`: z, i, x, y, exp·sin·cos·Ln·sqrt·conj 등, 곱하기 생략), 다항식이면 x·y 다항식(`CP`)으로 u, v와 편도함수를 정확히 계산 |
 | `web/eigen.js` | 고유함수 엔진: 고유함수 종류 표(`FAMILIES`: 사인, 코사인, 한쪽 끝 자유, 양 끝 어디서나 열 방출, 원판의 Bessel 함수 Jₘ, 구의 Legendre 다항식). 줄마다 끝 조건, 고유값(식 또는 수치로 구한 근), 고유함수, 필요하면 구간(`span`)·가중치·노름·교재 수식. Jₘ은 Miller 방법과 점근 전개로 오차 약 1e-15입니다. 계수, 파동·감쇠·열의 시간 변화, 정상 상태 |
 | `web/problem.js` | 문제 모델: 방정식·영역 이름, 주제 찾기, 문제 고치기 규칙, 계산용 값 만들기(`applyProblem`), 예전 파일 읽기, 구간 문제의 풀이 단계 |
