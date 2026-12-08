@@ -79,6 +79,7 @@ Object.assign(PANELS, {
 const pickLines = (f, x) => (f.pick ?? f.probe)(x).filter(l => isFinite(l[1]));
 /** 그래프 위 (x, y)에 가장 가까운 곡선의 점입니다. 그래프 밖이면 null입니다. */
 function markAt(f, x, y) {
+  if (f?.probeXY) return x < f.xr[0] || x > f.xr[1] || y < f.yr[0] || y > f.yr[1] ? null : { x, y, xy: true };   // 복소평면: 누른 자리 그대로
   if (!f || x === null || x < f.xr[0] || x > f.xr[1] || y < f.yr[0] || y > f.yr[1]) return null;
   const sx = f.snap ? f.snap(x) : x, lines = pickLines(f, sx);
   if (!lines.length) return null;
@@ -88,6 +89,8 @@ function markAt(f, x, y) {
 }
 /** 저장된 점(예전 파일은 x만)을 화면 좌표로 바꿉니다. */
 function markPoint(f, m) {
+  if (m?.xy) { if (!f.probeXY || m.x < f.xr[0] || m.x > f.xr[1] || m.y < f.yr[0] || m.y > f.yr[1]) return null;
+    return { x: m.x, y: m.y, name: '', label: f.probeXY(m.x, m.y).slice(0, 1).concat(f.probeXY(m.x, m.y).slice(2, 3)).join(', '), px: f.b.l + (m.x - f.xr[0]) / (f.xr[1] - f.xr[0]) * f.b.w, py: f.b.t + (f.yr[1] - m.y) / (f.yr[1] - f.yr[0]) * f.b.h }; }
   const { x, i = 0 } = typeof m === 'number' ? { x: m } : m, lines = pickLines(f, x), line = lines[Math.min(i, lines.length - 1)];
   if (!line || x < f.xr[0] || x > f.xr[1] || line[1] < f.yr[0] || line[1] > f.yr[1]) return null;
   return { x, y: line[1], name: line[0], px: f.b.l + (x - f.xr[0]) / (f.xr[1] - f.xr[0]) * f.b.w + (line[2] ?? 0), py: f.b.t + (f.yr[1] - line[1]) / (f.yr[1] - f.yr[0]) * f.b.h };

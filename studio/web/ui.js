@@ -276,7 +276,10 @@ function drawOverlay(el) {
   if (!f) return;
   const X = x => f.b.l + (x - f.xr[0]) / (f.xr[1] - f.xr[0]) * f.b.w;
   drawInk(ctx, f, S.ink[key], S.marks[key], C);
-  if (S.hover?.key === key && S.tool === 'view') vline(ctx, X(S.hover.x), f.b, C.muted, [2, 3]);
+  if (S.hover?.key === key && S.tool === 'view') {
+    vline(ctx, X(S.hover.x), f.b, C.muted, [2, 3]);
+    if (f.probeXY && S.hover.y !== undefined) { const Y = f.b.t + (f.yr[1] - S.hover.y) / (f.yr[1] - f.yr[0]) * f.b.h; ctx.strokeStyle = C.muted; ctx.lineWidth = 1; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(f.b.l, Y); ctx.lineTo(f.b.l + f.b.w, Y); ctx.stroke(); ctx.setLineDash([]); }   // 복소평면은 십자선
+  }
 }
 /** 점 도구: 찍은 점 근처를 누르면 그 점을 지우고, 아니면 누른 곳에서 가장 가까운 곡선 위에 점을 찍습니다. 그래프 밖은 무시합니다. */
 function toggleMark(el, key, px, py) {
@@ -286,7 +289,7 @@ function toggleMark(el, key, px, py) {
   if (near >= 0) { list.splice(near, 1); setStatus('점을 지웠습니다.'); }
   else {
     const x = f.xr[0] + (px - f.b.l) / f.b.w * (f.xr[1] - f.xr[0]), y = f.yr[1] - (py - f.b.t) / f.b.h * (f.yr[1] - f.yr[0]), m = markAt(f, x, y);
-    if (!m) return setStatus('그래프 안쪽을 누르면 가장 가까운 곡선 위에 점이 찍힙니다.');
+    if (!m) return setStatus(f.probeXY ? '그래프 안쪽을 누르면 그 자리에 점이 찍힙니다.' : '그래프 안쪽을 누르면 가장 가까운 곡선 위에 점이 찍힙니다.');
     list.push(m);
   }
   drawOverlay(el);
@@ -306,7 +309,7 @@ function xAt(el, clientX) {
 function showProbe(el, e) {
   const x = xAt(el, e.clientX), f = S.frames[el.dataset.panel], tip = $('probe');
   if (x === null || !f || x < f.xr[0] || x > f.xr[1]) { tip.hidden = true; S.hover = null; return; }
-  S.hover = { key: el.dataset.panel, x };
+  S.hover = { key: el.dataset.panel, x, ...(f.probeXY ? { y: yAt(el, e.clientY) } : {}) };
   tip.innerHTML = f.probeXY ? f.probeXY(x, yAt(el, e.clientY)).map(esc).join('<br>') : [`x = ${fmt(x, 3)}`, ...f.probe(x).map(([k, v]) => `${esc(k)} = ${fmt(v, 4)}`)].join('<br>');
   const col = document.querySelector('.plotCol').getBoundingClientRect();
   tip.style.left = `${e.clientX - col.left + 14}px`; tip.style.top = `${e.clientY - col.top + 10}px`;

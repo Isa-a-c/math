@@ -204,6 +204,14 @@ window.STUDIO_SELFTEST = () => {
     check(!!document.querySelector('#problem details.sides summary') && document.querySelector('#problem details.sides summary').textContent.includes('고정') && !$('tOut').textContent.includes('현'), '막: 끝·변 조건을 접어 지금 값만 보임, 시간 표시는 막만');
     reset({ f: 'sin(x)', prob: { eq: 'wave', domain: 'interval' } }); const t0 = performance.now(); solutionText('wave', S.good, S.R); check(performance.now() - t0 < 300, `계수가 대부분 0인 함수의 풀이도 빠름 (${Math.round(performance.now() - t0)}ms)`);
     page('out'); check($('outPreview').querySelectorAll('figure.pv img').length >= 1, '출력 화면 미리보기에 그림'); page('viz'); }
+  // 복소평면의 점 도구: 누른 자리에 찍고 z, f(z)를 적음
+  { reset({ fz: 'z^2', prob: { eq: 'complex', domain: 'cmap' } }); stage('grid'); S.tool = 'mark'; draw();
+    const el = document.querySelector('.pnl[data-panel="cgrid"]'), ov = el.querySelector('canvas.ov'), r = ov.getBoundingClientRect(), f = S.frames.cgrid;
+    const px = f.b.l + (1 - f.xr[0]) / (f.xr[1] - f.xr[0]) * f.b.w, py = f.b.t + (f.yr[1] - 1) / (f.yr[1] - f.yr[0]) * f.b.h;
+    ov.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.left + px, clientY: r.top + py }));
+    const mk = S.marks.cgrid?.[0], p = mk && markPoint(f, mk);
+    check(!!p && Math.hypot(p.px - px, p.py - py) < 1 && p.label.includes('z = 1 + i') && p.label.includes('f(z) = 2i'), '복소평면 점 도구: 누른 자리(1 + i)에 찍고 z, f(z)를 적음');
+    S.tool = 'view'; S.marks = {}; }
   // 14장: 복소 선적분과 Cauchy 적분
   { const nz = (a, b, t = 1e-6) => cabs(csub(a, b)) < t;
     reset({ prob: { eq: 'complex', domain: 'carith' } }); prob('cch', '14장');
