@@ -135,7 +135,7 @@ function fPresets(cfg) {
   if (d === 'sphere') return [['x > 0 ? 1 : 0', '위 반구 1, 아래 0'], ['x^2', 'x² (= cos²φ)'], ['x', 'x (= cos φ)'], ['1 - x^2', '1 − x² (= sin²φ)']];
   if (d === 'line') return [['exp(-x^2)', '가우스 e^(−x²)'], ['abs(x) < 1 ? 1 : 0', '직사각형 펄스'], ['1/(1 + x^2)', '1/(1 + x²)'], ['abs(x) < 1 ? 1 - abs(x) : 0', '삼각형 펄스']];
   if (halfDomain(cfg)) return [['x<L/2 ? x : L-x', '삼각형 (현을 당긴 모양)'], ['x*(L-x)', 'x(L − x)'], ['sin(pi*x/L)', 'sin(πx/L)'], ['x', 'x'], ['1', '상수 1'], ['x<L/2 ? 1 : 0', '계단 (왼쪽 절반만 1)']];
-  return [['sin(x)', 'sin x'], ['x<0 ? -1 : 1', '사각파 (x < 0이면 −1, 아니면 1)'], ['x', '톱니파 x'], ['abs(x)', '|x|'], ['x^2', 'x²'], ['x<0 ? 0 : x', '반파 정류 (x ≥ 0에서 x)']];
+  return [['sin(x)', 'sin x'], ['x', '톱니파 x'], ['abs(x)', '|x|'], ['x^2', 'x²'], ['x<0 ? 0 : x', '반파 정류 (x ≥ 0에서 x)']];
 }
 function fieldHtml(field, cfg) {
   const { k, label, hint } = field, id = `f_${k}`;
