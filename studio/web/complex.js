@@ -28,6 +28,7 @@ function cpow(a, b) {
 }
 const C_FUN = {
   exp: cexp, sin: csin, cos: ccos, tan: a => cdiv(csin(a), ccos(a)), sinh: csinh, cosh: ccosh, tanh: a => cdiv(csinh(a), ccosh(a)),
+  fact: a => { const n = Math.round(a[0]); if (n < 0 || n > 170) return [NaN, NaN]; let r = 1; for (let k = 2; k <= n; k++) r *= k; return [r, 0]; },
   ln: clog, log: clog, Ln: clog, sqrt: csqrt, conj: cconj, abs: a => [cabs(a), 0], Re: a => [a[0], 0], Im: a => [a[1], 0], Arg: a => [carg(a), 0], arg: a => [carg(a), 0],
 };
 

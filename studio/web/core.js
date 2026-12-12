@@ -22,7 +22,9 @@ const DEFAULTS = {
   b: '1', h: 'y<b/2 ? y : b-y', M: 8,                     // 막: 세로 길이 b, 처음 모양의 y 방향 h(y), 모드 수
   xMin: '', xMax: '', yMin: '', yMax: '', tEndWave: '', tEndHeat: '',      // 비우면 자동
   fz: 'z^2', z1: '3+4i', z2: '1-2i', zr: '1+i', nRoot: 5, cR: '2', cGrid: 'rect',
-  zA: '0', zB: '1+i', cz0: 'i', ca: '0', crad: '2', cOrder: '0',   // 14장: 선적분의 끝점, Cauchy 공식의 z₀·원·차수   // 13장: 복소함수 f(z), 복소수, 거듭제곱근 차수, 보는 범위, 격자
+  zA: '0', zB: '1+i', cz0: 'i', ca: '0', crad: '2', cOrder: '0',
+  an: '1/n!', sz0: '0', sN: 8, lz0: '0', lrho: '0.5', rtype: 'inf', rf: '1/(1+x^2)', rtrig: '1/(2+cos(x))',   // 15·16장
+  ma: '1', mb: '-i', mc: '1', md: 'i', mObj: 'grid', cf0: '1+i', pF: 'z+1/z', pPhys: 'flow', pR: '2', pb: 'phi < pi ? 1 : 0',   // 17·18장   // 14장: 선적분의 끝점, Cauchy 공식의 z₀·원·차수   // 13장: 복소함수 f(z), 복소수, 거듭제곱근 차수, 보는 범위, 격자
 };
 const SHEET = { title: '공업수학 예제', subtitle: '', concept: true, graph: true, solution: true, student: false, space: '8' };
 const copy = v => JSON.parse(JSON.stringify(v));

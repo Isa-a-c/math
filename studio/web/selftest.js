@@ -235,6 +235,31 @@ window.STUDIO_SELFTEST = () => {
     set({ fz: '1/z', cOrder: 'thm', crad: '1' }); check(nz(S.R.ccauchy.val, [0, 2 * PI], 1e-9) && solutionText('ccauchy', S.good, S.R).includes('특이점'), '∮ dz/z = 2πi: 적분정리의 조건(해석적) 불성립');
     stage('deform'); check(shown() === 'cradius' && painted(), '반지름에 따른 적분값');
     set({ fz: '1/(z^2+1)', crad: '2' }); check(cabs(S.R.ccauchy.val) < 1e-8 && S.R.ccauchy.curve.every(([q, v]) => !isFinite(v[0]) || cabs(v) < 10), '∮ 1/(z²+1) dz = 0 (|z| = 2), 특이점을 지나는 반지름은 비움'); }
+  // 15–18장
+  { const nz = (a, b, t = 1e-6) => cabs(csub(a, b)) < t, go = (domain, patch) => reset({ ...patch, prob: { eq: 'complex', domain } });
+    go('cseries', { an: '1' }); const r1 = S.R.cseries.Rad; set({ an: '1/n!' }); const ri = S.R.cseries.inf; set({ an: 'n!' }); const r0 = S.R.cseries.Rad; set({ an: '1/2^n' }); const r2 = S.R.cseries.Rad; set({ an: '(-1)^n/(2n)!' }); const rc = S.R.cseries.inf && $('err').hidden;
+    check(near(r1, 1, 1e-9) && ri && r0 === 0 && near(r2, 2, 1e-9) && rc && painted() && recipe().includes('15장'), '수렴반경: Σzⁿ → 1, Σzⁿ/n! → ∞, Σn!zⁿ → 0, Σzⁿ/2ⁿ → 2');
+    go('ctaylor', { fz: '1/(1+z^2)', sz0: '0', sN: 8 }); check(near(S.R.ctaylor.Rad, 1, 2e-2) && painted(), 'Taylor: 1/(1+z²)의 수렴반경 1 (특이점 ±i)');
+    set({ fz: 'exp(z)' }); check(!isFinite(S.R.ctaylor.Rad) && near(S.R.ctaylor.coef[3][0], 1 / 6, 1e-8), 'Taylor: eᶻ는 R = ∞, a₃ = 1/6');
+    set({ fz: 'z^3 - 2z', sz0: '1' }); check(solutionText('ctaylor', S.good, S.R).includes('(z - 1)^{3}') && !solutionText('ctaylor', S.good, S.R).includes('cdots'), 'Taylor: 다항식은 유한 급수 (z − 1)³ …');
+    stage('disk'); check(shown() === 'ctdisk' && painted(), 'Taylor 오차 지도');
+    go('claurent', { fz: '1/(z^2*(1-z))', lz0: '0', lrho: '0.5' }); check(S.R.claurent.kind === 'pole' && S.R.claurent.m === 2 && nz(S.R.claurent.res, [1, 0], 1e-8) && painted() && recipe().includes('16장'), 'Laurent: 1/(z²(1−z))의 z = 0은 2차 극, 유수 1');
+    set({ fz: 'exp(1/z)' }); check(S.R.claurent.kind === 'essential', 'Laurent: e^(1/z)의 z = 0은 진성 특이점');
+    set({ fz: 'sin(z)/z' }); check(S.R.claurent.kind === 'removable', 'Laurent: sin z/z의 z = 0은 없앨 수 있는 특이점');
+    go('cresidue', { fz: '1/(z^2+1)', ca: 'i', crad: '1' }); check(S.R.cresidue.res.length === 1 && nz(S.R.cresidue.val, [PI, 0], 1e-8) && solutionText('cresidue', S.good, S.R).includes('= \\pi'), '유수 적분: ∮ dz/(z²+1) (|z − i| = 1) = π');
+    set({ ca: '0', crad: '2' }); check(S.R.cresidue.res.length === 2 && nz(S.R.cresidue.val, [0, 0], 1e-8) && S.R.cresidue.agree, '유수 적분: 두 극의 유수 합 0');
+    stage('sum'); check(shown() === 'crsum' && painted(), '유수를 이어 붙인 그림');
+    go('creal', { rtype: 'inf', rf: '1/(1+x^2)' }); check(near(S.R.creal.byRes, PI, 1e-8) && S.R.creal.agree && solutionText('creal', S.good, S.R).includes('\\pi'), '실적분: ∫ dx/(1+x²) = π');
+    set({ rf: '1/(x^4+1)' }); check(near(S.R.creal.byRes, PI / Math.SQRT2, 1e-8) && solutionText('creal', S.good, S.R).includes('\\frac{\\pi}{\\sqrt{2}}'), '실적분: ∫ dx/(x⁴+1) = π/√2');
+    set({ rtype: 'trig', rtrig: '1/(2+cos(x))' }); check(near(S.R.creal.byRes, 2 * PI / Math.sqrt(3), 1e-8) && S.R.creal.agree && solutionText('creal', S.good, S.R).includes('\\frac{2\\pi}{\\sqrt{3}}') && painted(), '실적분: ∫₀^2π dθ/(2+cos θ) = 2π/√3');
+    go('cmobius', {}); const T = S.R.cmobius.T;
+    check(nz(T([0, 1]), [0, 0]) && nz(T([0, 0]), [-1, 0]) && S.R.cmobius.fixed.every(f => nz(T(f), f, 1e-9)) && painted() && recipe().includes('17장'), 'Möbius: (z−i)/(z+i)는 i → 0, 0 → −1, 고정점 확인');
+    stage('w'); check(shown() === 'cmobw' && painted(), 'Möbius: 원과 직선의 상');
+    go('cconf', { fz: 'z^2', cf0: '1+i' }); check(S.R.cconf.k === 1 && near(cabs(S.R.cconf.d), 2 * Math.SQRT2, 1e-6), '등각: z²의 1+i에서 확대율 2√2');
+    set({ cf0: '0' }); check(S.R.cconf.k === 2 && solutionText('cconf', S.good, S.R).includes('2배'), '등각이 아닌 점: z²의 0에서 각이 2배');
+    go('cpot', { pF: 'z+1/z', pR: '2' }); check(Math.abs(S.R.cpot.F.fn([Math.cos(1), Math.sin(1)])[1]) < 1e-12 && painted() && recipe().includes('18장'), '복소 포텐셜: z + 1/z에서 |z| = 1은 유선 Ψ = 0');
+    stage('field'); check(shown() === 'cpvec' && painted(), '속도장 화살표');
+    go('cpoisson', { pb: 'phi < pi ? 1 : 0' }); const Pp = S.R.cpoisson; check(near(Pp.mean, .5, 1e-6) && Pp.Phi(.5, PI / 2) > .5 && Pp.Phi(.5, PI / 2) < 1 && near(Pp.Phi(.5, PI / 2) + Pp.Phi(.5, -PI / 2), 1, 1e-6) && painted(), 'Poisson: 중심값 = 평균 1/2, 최대값 원리'); }
   // 처음 함수: sin(x) (검사의 reset은 예전처럼 사각파 sign(x)를 씁니다)
   { const c0 = mergeCfg({}), R0 = compute(c0);
     check(DEFAULTS.f === 'sin(x)' && near(R0.series.b[1], 1, 1e-9) && R0.series.b.slice(2).every(v => Math.abs(v) < 1e-9) && solutionText('series', c0, R0).length > 0, '처음 함수 sin(x): b₁ = 1, 나머지 계수 0'); }

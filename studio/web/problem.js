@@ -32,6 +32,15 @@ const DOMAINS = [
   { id: 'ccr', label: 'Cauchy–Riemann', unit: 'complex', ch: '13장' },
   { id: 'cline', label: '복소 선적분', unit: 'complex', ch: '14장' },
   { id: 'ccauchy', label: 'Cauchy 적분', unit: 'complex', ch: '14장' },
+  { id: 'cseries', label: '멱급수와 수렴반경', unit: 'complex', ch: '15장' },
+  { id: 'ctaylor', label: 'Taylor 급수', unit: 'complex', ch: '15장' },
+  { id: 'claurent', label: 'Laurent 급수·특이점', unit: 'complex', ch: '16장' },
+  { id: 'cresidue', label: '유수 적분', unit: 'complex', ch: '16장' },
+  { id: 'creal', label: '실적분', unit: 'complex', ch: '16장' },
+  { id: 'cmobius', label: '1차 분수 변환', unit: 'complex', ch: '17장' },
+  { id: 'cconf', label: '등각성과 확대율', unit: 'complex', ch: '17장' },
+  { id: 'cpot', label: '복소 포텐셜', unit: 'complex', ch: '18장' },
+  { id: 'cpoisson', label: 'Poisson 적분', unit: 'complex', ch: '18장' },
 ];
 /** 경계 조건을 담는 문제의 칸입니다. 어느 칸을 고르게 할지는 영역(sides)과 주제(ends)가 정합니다. */
 const SIDE_KEYS = ['left', 'right', 'bottom', 'top'];

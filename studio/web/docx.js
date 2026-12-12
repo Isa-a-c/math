@@ -45,7 +45,7 @@ function blocksHtml(blocks, print = false) {
 /** 수식 표시기가 모르는 명령(예: \varphi를 넣기 전)을 모읍니다. 자체 검사가 비어 있는지 봅니다. */
 const TEX_UNKNOWN = new Set();
 const TEX_SYMBOL = { pi: 'π', alpha: 'α', beta: 'β', gamma: 'γ', lambda: 'λ', theta: 'θ', omega: 'ω', sigma: 'σ', phi: 'φ', varphi: 'φ', mu: 'μ', rho: 'ρ', tau: 'τ', Delta: 'Δ',
-  infty: '∞', le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠', approx: '≈', cdot: '·', times: '×', to: '→', pm: '±', partial: '∂', nabla: '∇', ldots: '…', cdots: '⋯', dots: '…' };
+  infty: '∞', le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠', approx: '≈', cdot: '·', times: '×', to: '→', pm: '±', partial: '∂', nabla: '∇', Phi: 'Φ', Psi: 'Ψ', Gamma: 'Γ', Omega: 'Ω', epsilon: 'ε', varepsilon: 'ε', ldots: '…', cdots: '⋯', dots: '…' };
 const TEX_SPACE = { ',': ' ', ';': ' ', ' ': ' ', quad: ' ', qquad: '  ' };
 const TEX_FUNCTIONS = ['sin', 'cos', 'tan', 'exp', 'ln', 'log', 'sinh', 'cosh', 'tanh', 'sign', 'abs', 'step', 'sqrt', 'max', 'min', 'lim', 'arctan', 'arg', 'Arg', 'Ln', 'Re', 'Im'];
 /** LaTeX와 비슷한 수식 표기를 수식 조각으로 바꿉니다: a_n, x^2, \frac{a}{b}, \int_{a}^{b}, \sum_{n=1}^{\infty}, \sqrt{x}, \pi, \cos x, \text{글}. */
