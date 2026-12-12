@@ -85,8 +85,11 @@ function markAt(f, x, y) {
   if (!lines.length) return null;
   let i = 0;
   lines.forEach((l, k) => { if (Math.abs(l[1] - y) < Math.abs(lines[i][1] - y)) i = k; });
+  // 누른 곳에서 30px보다 먼 곡선에는 붙이지 않습니다(빈 곳을 누르면 먼 곡선에 점이 생기던 것).
+  if (Math.abs(lines[i][1] - y) / (f.yr[1] - f.yr[0]) * f.b.h > MARK_REACH) return null;
   return { x: sx, i };
 }
+const MARK_REACH = 30;
 /** 저장된 점(예전 파일은 x만)을 화면 좌표로 바꿉니다. */
 function markPoint(f, m) {
   if (m?.xy) { if (!f.probeXY || m.x < f.xr[0] || m.x > f.xr[1] || m.y < f.yr[0] || m.y > f.yr[1]) return null;

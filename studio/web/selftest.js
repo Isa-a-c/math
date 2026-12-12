@@ -204,6 +204,14 @@ window.STUDIO_SELFTEST = () => {
     check(!!document.querySelector('#problem details.sides summary') && document.querySelector('#problem details.sides summary').textContent.includes('고정') && !$('tOut').textContent.includes('현'), '막: 끝·변 조건을 접어 지금 값만 보임, 시간 표시는 막만');
     reset({ f: 'sin(x)', prob: { eq: 'wave', domain: 'interval' } }); const t0 = performance.now(); solutionText('wave', S.good, S.R); check(performance.now() - t0 < 300, `계수가 대부분 0인 함수의 풀이도 빠름 (${Math.round(performance.now() - t0)}ms)`);
     page('out'); check($('outPreview').querySelectorAll('figure.pv img').length >= 1, '출력 화면 미리보기에 그림'); page('viz'); }
+  // 점 도구: 곡선에서 먼 빈 곳은 무시, 문제를 바꾸면 점·펜 표시를 지우고 되돌리기로 살림
+  { reset({ f: 'sign(x)' }); S.tool = 'mark'; draw();
+    const el = document.querySelector('.pnl[data-panel="series"]'), ov = el.querySelector('canvas.ov'), r = ov.getBoundingClientRect(), f = S.frames.series;
+    const tapAt = (x, y) => ov.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.left + f.b.l + (x - f.xr[0]) / (f.xr[1] - f.xr[0]) * f.b.w, clientY: r.top + f.b.t + (f.yr[1] - y) / (f.yr[1] - f.yr[0]) * f.b.h }));
+    tapAt(1.5, 0); const none = !(S.marks.series ?? []).length; tapAt(1.5, 1.02); const one = (S.marks.series ?? []).length === 1;
+    check(none && one && $('status').textContent.length > 0, '점 도구: 곡선에서 먼 빈 곳(y = 0, 곡선은 y = 1)은 무시, 곡선 가까이는 찍힘');
+    S.tool = 'view'; prob('domain', 'interval'); const cleared = !(S.marks.series ?? []).length && $('status').textContent.includes('점·펜 표시를 지웠습니다');
+    undo(); check(cleared && (S.marks.series ?? []).length === 1 && S.cfg.prob.domain === 'periodic', '문제를 바꾸면 점을 지우고, 되돌리면 점도 돌아옴'); S.marks = {}; }
   // 복소평면의 점 도구: 누른 자리에 찍고 z, f(z)를 적음
   { reset({ fz: 'z^2', prob: { eq: 'complex', domain: 'cmap' } }); stage('grid'); S.tool = 'mark'; draw();
     const el = document.querySelector('.pnl[data-panel="cgrid"]'), ov = el.querySelector('canvas.ov'), r = ov.getBoundingClientRect(), f = S.frames.cgrid;
@@ -391,7 +399,8 @@ window.STUDIO_SELFTEST = () => {
   document.querySelector('[data-tool="pen"]').click();
   ov.dispatchEvent(new PointerEvent('pointerdown', { clientX: cx, clientY: cy, bubbles: true })); ov.dispatchEvent(new PointerEvent('pointermove', { clientX: cx + 30, clientY: cy + 10, bubbles: true })); ov.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
   check(S.ink.series?.[0]?.length === 2, '펜으로 그리기');
-  document.querySelector('[data-tool="mark"]').click(); ov.dispatchEvent(new PointerEvent('pointerdown', { clientX: cx, clientY: cy, bubbles: true }));
+  { const fs = S.frames.series, cyCurve = rect.top + fs.b.t + (fs.yr[1] - partialSum(S.R.series, S.cfg.N, fs.xr[0] + .75 * (fs.xr[1] - fs.xr[0]))) / (fs.yr[1] - fs.yr[0]) * fs.b.h;   // 곡선 가까이
+    document.querySelector('[data-tool="mark"]').click(); ov.dispatchEvent(new PointerEvent('pointerdown', { clientX: cx, clientY: cyCurve, bubbles: true })); }
   check(S.marks.series?.length === 1 && near(S.marks.series[0]?.x, f0.xr[0] + .75 * (f0.xr[1] - f0.xr[0]), 1e-6), '점 표시');
   $('clearInk').click(); check(!S.ink.series && !S.marks.series, '지우기');
   document.querySelector('[data-tool="view"]').click();

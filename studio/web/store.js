@@ -71,7 +71,8 @@ function drawInk(ctx, f, ink, marks, C) {
     const p = markPoint(f, m);
     if (!p) continue;
     dot(ctx, p.px, p.py, C.hot, C, 5);
-    panelText(ctx, p.label ?? `${f.snap ? `n = ${p.x}` : `x = ${fmt(p.x, 3)}`}, ${p.name} = ${fmt(p.y, 4)}`, p.px + 8, p.py - 20 * C.scale, C);
+    const right = p.px > f.b.l + f.b.w * .62;   // 오른쪽 끝 근처면 글씨를 점의 왼쪽에(잘리지 않게)
+    panelText(ctx, p.label ?? `${f.snap ? `n = ${p.x}` : `x = ${fmt(p.x, 3)}`}, ${p.name} = ${fmt(p.y, 4)}`, p.px + (right ? -8 : 8), Math.max(f.b.t + 2, p.py - 20 * C.scale), C, right ? 'right' : 'left');
   }
 }
 /** 그림 하나를 흰 배경으로 그립니다(PNG와 고칠 수 있는 SVG). 그림을 담을 때의 설정·시간·확대 범위·펜 표시를 그대로 씁니다. */

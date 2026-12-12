@@ -56,7 +56,7 @@ function stageBarHtml(cfg) {
   const list = stagesOf(cfg), act = stageOf(cfg).id;
   return `<span class="hint">${esc(recipeText(cfg))}</span>${list.map((s, i) => `${i ? '<span class="arrow" aria-hidden="true">→</span>' : ''}<button type="button" data-stage="${s.id}" aria-pressed="${s.id === act}"><span class="num">${i + 1}</span>${s.title}</button>`).join('')}`;
 }
-const pushUndo = () => { S.undoStack.push({ cfg: copy(S.cfg) }); if (S.undoStack.length > 20) S.undoStack.shift(); };
+const pushUndo = () => { S.undoStack.push({ cfg: copy(S.cfg), ink: copy(S.ink), marks: copy(S.marks) }); if (S.undoStack.length > 20) S.undoStack.shift(); };
 /** 문제를 바꿉니다. 맞지 않는 값은 고치고, 영역이나 f(x)의 뜻이 바뀌면 알립니다. 되돌릴 수 있습니다. */
 function changeProblem(key, value) {
   pushUndo();
@@ -65,6 +65,9 @@ function changeProblem(key, value) {
   else if (key === 'cch') p.domain = DOMAINS.find(d => d.unit === 'complex' && d.ch === value)?.id ?? p.domain;   // 장을 바꾸면 그 장의 첫 주제
   else if (key === 'ends') p.left = p.right = value; else if (key === 'damp') p.damp = value === 'on'; else p[key] = value;
   normalizeProblem(p); S.cfg.stage = null;
+  // 점·펜 표시는 그 그래프의 곡선에 붙어 있으므로 문제를 바꾸면 지웁니다(되돌리기로 함께 살아남).
+  const hadInk = Object.values(S.marks).some(l => l.length) || Object.values(S.ink).some(l => l.length);
+  S.marks = {}; S.ink = {};
   // 원판에서 쓰던 글자(r, R)나 구에서 쓰던 phi는 다른 영역에서 x, L이나 acos(x)로 바꿔 둡니다.
   const was = { f: S.cfg.f, g: S.cfg.g }, renamed = p.domain !== before.domain && DOMAINS.find(d => d.id === before.domain).vars;
   if (renamed) for (const k of ['f', 'g']) S.cfg[k] = srcOf({ ...S.cfg, prob: { domain: before.domain } }, k);
@@ -73,6 +76,7 @@ function changeProblem(key, value) {
   if (renamed && (S.cfg.f !== was.f || S.cfg.g !== was.g)) notes.push(`식의 ${renamed.map(v => v[0]).join(', ')}을 ${renamed.map(v => v[1]).join(', ')}로 바꿨습니다.`);
   if (key !== 'domain' && p.domain !== before.domain) notes.push(`영역을 ${domainLabel(p.domain)}로 바꿨습니다.`);
   if (role !== before.role && before.unit === 'pde' && unitOf(p) === 'pde') notes.push(`입력한 f(x)는 이제 ${role}입니다.`);
+  if (hadInk) notes.push('그래프의 점·펜 표시를 지웠습니다.');
   setStatus(`${notes.join(' ') || `문제: ${recipeText(S.cfg)}`}`, { label: '되돌리기', fn: undo });
   renderSettings(); recompute();
 }
@@ -114,7 +118,7 @@ function undoable(message, mutate) {
 function undo() {
   const st = S.undoStack.pop();
   if (!st) return setStatus('되돌릴 것이 없습니다.');
-  if (st.cfg) { S.cfg = st.cfg; renderSettings(); recompute(); return setStatus('문제를 되돌렸습니다.'); }
+  if (st.cfg) { S.cfg = st.cfg; if (st.ink) { S.ink = st.ink; S.marks = st.marks; } renderSettings(); recompute(); S.dirty = true; return setStatus('문제를 되돌렸습니다.'); }
   S.saved = st.saved; S.draft = st.draft; S.edits = st.edits;
   renderSaved(); rerenderTab(); persist();
   return setStatus('되돌렸습니다.');
@@ -289,7 +293,7 @@ function toggleMark(el, key, px, py) {
   if (near >= 0) { list.splice(near, 1); setStatus('점을 지웠습니다.'); }
   else {
     const x = f.xr[0] + (px - f.b.l) / f.b.w * (f.xr[1] - f.xr[0]), y = f.yr[1] - (py - f.b.t) / f.b.h * (f.yr[1] - f.yr[0]), m = markAt(f, x, y);
-    if (!m) return setStatus(f.probeXY ? '그래프 안쪽을 누르면 그 자리에 점이 찍힙니다.' : '그래프 안쪽을 누르면 가장 가까운 곡선 위에 점이 찍힙니다.');
+    if (!m) return setStatus(f.probeXY ? '그래프 안쪽을 누르면 그 자리에 점이 찍힙니다.' : '곡선 가까이를 누르면 그 곡선 위에 점이 찍힙니다.');
     list.push(m);
   }
   drawOverlay(el);
