@@ -70,12 +70,15 @@ $w' = \frac{ad - bc}{(cz + d)^2} \ne 0$이므로 $z = -d/c$를 뺀 모든 점에
       } },
   },
 });
+/** 교재의 대표 1차 분수 변환(값은 'a|b|c|d'): 고르면 네 계수가 함께 바뀝니다. */
+const MOBIUS_PRESETS = [['1|-i|1|i', '(z − i)/(z + i): 위 반평면 → 단위원판'], ['0|1|1|0', '1/z: 반전'], ['1|1|-1|1', '(z + 1)/(−z + 1)'], ['2|0|0|1', '2z: 확대'], ['1|1|0|1', 'z + 1: 평행 이동'], ['1|-0.5|-0.5|1', '(z − ½)/(1 − ½z): 단위원판 → 단위원판']];
 defineTopic({
   id: 'complexMobius', eq: 'complex', domain: 'cmobius',
   role: () => '계수 a, b, c, d',
   name: () => ['17장', '1차 분수 변환 (Möbius 변환)'],
   uses: () => ['cmobius'], params: () => ({}),
-  fields: () => [...['ma', 'mb', 'mc', 'md'].map((k, i) => ({ k, type: 'text', label: `계수 ${'abcd'[i]}`, presets: Z_PRESETS, preview: 'cnum' })),
+  // 계수를 하나씩 예제로 바꾸면 ad − bc = 0이 되기 쉬우므로 계수 칸에는 예제 목록을 두지 않고, 변환 전체를 고르는 목록을 a 칸 위에 둡니다.
+  fields: () => [...['ma', 'mb', 'mc', 'md'].map((k, i) => ({ k, type: 'text', label: `계수 ${'abcd'[i]}`, preview: 'cnum', ...(i ? {} : { presets: MOBIUS_PRESETS, hint: '예제를 고르면 a, b, c, d가 함께 바뀝니다.' }) })),
     { k: 'mObj', type: 'seg', label: 'z평면의 그림', options: [['grid', '격자'], ['circles', '원과 직선']] }],
   stages: () => [
     { id: 'z', title: 'z평면', panel: 'cmobz', md: String.raw`$w = \frac{az + b}{cz + d}$ ($ad - bc \ne 0$). $z = -d/c$는 $\infty$로 갑니다.` },

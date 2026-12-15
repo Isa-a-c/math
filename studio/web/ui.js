@@ -582,7 +582,7 @@ document.addEventListener('change', e => {
   else if (d.sheet) { S.sheet[d.sheet] = t.type === 'checkbox' ? t.checked : t.value; persist(); }
   else if (t.id === 'addKind' && t.value) { const it = newItem(t.value); S.draft.items.push(it); S.draft.custom = true; S.draft.dirty = true; syncDraft(); rerenderTab(); persist(); }
   else if (d.preset && t.value) {   // 교재 예제 고르기
-    pushUndo(); S.cfg[d.preset] = t.value; if (d.preset === 'f') S.cfg.fMode = 'single';
+    pushUndo(); if (d.preset === 'ma' && t.value.includes('|')) { const v = t.value.split('|'); ['ma', 'mb', 'mc', 'md'].forEach((k, i) => { S.cfg[k] = v[i]; }); } else S.cfg[d.preset] = t.value; if (d.preset === 'f') S.cfg.fMode = 'single';
     renderSettings(); recompute(); setStatus(`교재 예제로 바꿨습니다: ${t.selectedOptions[0].textContent}`, { label: '되돌리기', fn: undo });
   }
   else if (t.id === 'rateSel') S.rate = +t.value;

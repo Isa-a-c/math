@@ -19,7 +19,10 @@ $$u(r,t) = \sum_{n=1}^{\infty}(a_n\cos\lambda_n t + b_n\sin\lambda_n t)J_0\left(
 > $\alpha_n$이 일정한 간격이 아니어서 $\lambda_n$이 $\lambda_1$의 정수배가 아닙니다. 그래서 북은 현처럼 맑은 음(배음)을 내지 않고, 막은 처음 모양으로 정확히 돌아오지 않습니다.`,
   panels: {
     bessel(ctx, w, h, C, cfg, R, ref) {
-      const wave = cfg.on.wave, Mo = wave ? R.wave : R.heat, t = timeOf(Mo, cfg), L = R.L, u = r => Mo.u(r, t), b = box(w, h, C);
+      // 시간 변화가 없으면(Fourier–Bessel 급수) 부분합을 원판 위에 그립니다(Word 자동 그림도 이것).
+      const wave = cfg.on.wave, heat = !wave && cfg.on.heat && !!R.heat, stat = !wave && !heat;
+      const Mo = wave ? R.wave : heat ? R.heat : (() => { let lo = 0, hi = 0; for (let i = 0; i <= 200; i++) { const r = i / 200 * R.L, a = R.f(r), c = R.modes.partial(r); lo = Math.min(lo, a, c); hi = Math.max(hi, a, c); } const pad = Math.max(.05, .1 * (hi - lo)); return { u: r => R.modes.partial(r), yr: [lo - pad, hi + pad], tEnd: 0 }; })();
+      const t = timeOf(Mo, cfg), L = R.L, u = r => Mo.u(r, t), b = box(w, h, C);
       const s = Math.min(b.h, b.w * .38), disk = { l: b.l, t: b.t + (b.h - s) / 2, w: s, h: s }, gap = 30 + 30 * C.scale;
       const prof = { l: b.l + s + gap, t: b.t, w: b.w - s - gap, h: b.h }, zmax = Math.max(1e-9, ...Mo.yr.map(Math.abs));
       // 위에서 본 원판: 반지름 방향 값을 표로 만들어 칠합니다(주황 위·높음, 파랑 아래·낮음).
@@ -28,7 +31,7 @@ $$u(r,t) = \sum_{n=1}^{\infty}(a_n\cos\lambda_n t + b_n\sin\lambda_n t)J_0\left(
       for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
         const dx = (i + .5) / G * 2 - 1, dy = (j + .5) / G * 2 - 1, q = Math.hypot(dx, dy), k = 4 * (j * G + i);
         if (q > 1) continue;
-        const pos = q * 200, i0 = Math.min(199, Math.floor(pos)), v = (rs[i0] + (rs[i0 + 1] - rs[i0]) * (pos - i0)) * (mA ? Math.cos(mA * Math.atan2(-dy, dx)) : 1), z = Math.max(-1, Math.min(1, (wave ? v : v - (Mo.yr[0] + Mo.yr[1]) / 2) / (wave ? zmax : (Mo.yr[1] - Mo.yr[0]) / 2 || 1)));
+        const pos = q * 200, i0 = Math.min(199, Math.floor(pos)), v = (rs[i0] + (rs[i0 + 1] - rs[i0]) * (pos - i0)) * (mA ? Math.cos(mA * Math.atan2(-dy, dx)) : 1), z = Math.max(-1, Math.min(1, (heat ? v - (Mo.yr[0] + Mo.yr[1]) / 2 : v) / (heat ? (Mo.yr[1] - Mo.yr[0]) / 2 || 1 : zmax)));
         const rgb = z < 0 ? mix([246, 246, 246], [31, 95, 208], -z) : mix([246, 246, 246], [207, 74, 18], z);
         img.data[k] = rgb[0]; img.data[k + 1] = rgb[1]; img.data[k + 2] = rgb[2]; img.data[k + 3] = 255;
       }
@@ -36,14 +39,14 @@ $$u(r,t) = \sum_{n=1}^{\infty}(a_n\cos\lambda_n t + b_n\sin\lambda_n t)J_0\left(
       ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(disk.l + s / 2, disk.t + s / 2, s / 2, 0, 2 * PI); ctx.stroke();
       const xr = rangeX([0, L], R), yr = rangeY(Mo.yr, R), M = axes(ctx, prof, xr, yr, C, { xTicks: piTicks(xr, L, L / 4) });
       curve(ctx, R.f, prof, xr, M, C.muted, 1.5, [], [6, 5]);
-      if (!wave) curve(ctx, Mo.limit, prof, xr, M, C.green, 2, [], [3, 4]);
-      const refM = ref ? (wave ? ref.R.wave : ref.R.heat) : null;
+      if (heat) curve(ctx, Mo.limit, prof, xr, M, C.green, 2, [], [3, 4]);
+      const refM = ref && !stat ? (wave ? ref.R.wave : ref.R.heat) : null;
       if (refM) curve(ctx, r => refM.u(r, timeOf(refM, cfg)), prof, xr, M, C.green, 2.5, [], [7, 5]);
       curve(ctx, u, prof, xr, M, wave ? C.blue : C.hot, 3);
-      const urt = '<i>u</i>(<i>r</i>, <i>t</i>)';
-      return { title: `${wave ? '원형 막의 진동' : '원판의 온도'}${mA ? ` (cos ${mA}θ 모드)` : ''}  t = ${fmt(t, 3)} (왼쪽: 위에서 본 모양, 오른쪽: ${mA ? 'θ = 0 방향' : '반지름 r 방향'} 단면)`, frame: { b: prof, xr, yr },
-        legend: [[wave ? '--blue' : '--hot', urt], ['--muted', '처음', true], ...(wave ? [] : [['--green', Mo.limitName, true]]), ...(refM ? [pinLabel(urt)] : [])],
-        probe: r => [['u', u(r)], ['처음', R.f(r)], ...(wave ? [] : [[Mo.limitName, Mo.limit(r)]])] };
+      const urt = stat ? `<i>S</i><sub>${cfg.N}</sub>(<i>r</i>)` : '<i>u</i>(<i>r</i>, <i>t</i>)';
+      return { title: `${wave ? '원형 막의 진동' : heat ? '원판의 온도' : 'Fourier–Bessel 급수의 부분합'}${mA ? ` (cos ${mA}θ 모드)` : ''}${stat ? '' : `  t = ${fmt(t, 3)}`} (왼쪽: 위에서 본 모양, 오른쪽: ${mA ? 'θ = 0 방향' : '반지름 r 방향'} 단면)`, frame: { b: prof, xr, yr },
+        legend: [[wave ? '--blue' : '--hot', urt], ['--muted', stat ? 'f(r)' : '처음', true], ...(heat ? [['--green', Mo.limitName, true]] : []), ...(refM ? [pinLabel(urt)] : [])],
+        probe: r => [[stat ? 'S' : 'u', u(r)], [stat ? 'f' : '처음', R.f(r)], ...(heat ? [[Mo.limitName, Mo.limit(r)]] : [])] };
     },
   },
   summary(cfg, R) {

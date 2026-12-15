@@ -190,7 +190,7 @@ defineTopic({
   role: () => 'f(z)와 원 경로 C',
   name: () => ['16장', '유수 정리와 유수 적분'],
   uses: () => ['cresidue'], params: () => ({}),
-  fields: () => [{ k: 'fz', type: 'text', label: 'f(z)', hint: FZ_HINT, presets: [['1/(z^2+1)', '1/(z² + 1)'], ['(z+1)/(z^2-2z)', '(z + 1)/(z² − 2z)'], ['exp(z)/(z^2-1)', 'eᶻ/(z² − 1)'], ['1/(z^4-1)', '1/(z⁴ − 1)'], ['tan(z)', 'tan z'], ['1/(z*(z-1)^2)', '1/(z(z − 1)²)']], preview: 'cfun' },
+  fields: () => [{ k: 'fz', type: 'text', label: 'f(z)', hint: FZ_HINT, presets: [['1/(z^2+1)', '1/(z² + 1)'], ['(z+1)/(z^2-3z)', '(z + 1)/(z² − 3z)'], ['exp(z)/(z^2-1)', 'eᶻ/(z² − 1)'], ['1/(z^4-1)', '1/(z⁴ − 1)'], ['tan(z)', 'tan z'], ['1/(z*(z-1)^2)', '1/(z(z − 1)²)']], preview: 'cfun' },
     { k: 'ca', type: 'text', label: '원의 중심 a', presets: Z_PRESETS, preview: 'cnum' }, { k: 'crad', type: 'text', label: '원의 반지름 r' }],
   stages: () => [
     { id: 'poles', title: '극과 유수', panel: 'crplane', md: String.raw`$C$ 안의 극을 찾고 유수를 구합니다. 단순 극은 $\mathrm{Res} = \lim_{z \to z_0}(z - z_0)f(z)$입니다.` },

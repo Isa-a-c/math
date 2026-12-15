@@ -287,7 +287,7 @@ function polyTex(poly) {
     if (c.zero) return;
     const xs = k === 0 ? '' : k === 1 ? 'x' : `x^{${k}}`, mo = c.mono();
     if (mo && k > 0 && mo[0] === 0 && Math.abs(mo[1].n) === 1 && mo[1].d === 1) parts.push([mo[1].n < 0, xs]);
-    else if (mo) { const [neg, num, dd, dp] = monoParts(mo[0], mo[1]); parts.push([neg, `${dd + dp ? `\\frac{${num}}{${dd}${dp}}` : num}${xs}`]); }
+    else if (mo) { const [neg, num, dd, dp] = monoParts(mo[0], mo[1]), t = dd + dp ? `\\frac{${num}}{${dd}${dp}}` : num; parts.push([neg, `${t}${xs && /[A-Za-z]$/.test(t) ? ' ' : ''}${xs}`]); }   // \pi x (\pix가 되지 않게)
     else parts.push([false, `(${piTex(c)})${xs}`]);
   });
   if (!parts.length) return '0';

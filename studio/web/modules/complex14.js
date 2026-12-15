@@ -219,7 +219,7 @@ defineTopic({
   uses: () => ['ccauchy'], params: () => ({}),
   fields: () => [{ k: 'fz', type: 'text', label: 'f(z)', hint: FZ_HINT, presets: FZ_PRESETS, preview: 'cfun' },
     { k: 'cOrder', type: 'seg', label: '적분', options: [['thm', '∮ f dz'], ['0', '∮ f/(z−z₀)'], ['1', '∮ f/(z−z₀)²'], ['2', '∮ f/(z−z₀)³']] },
-    { k: 'cz0', type: 'text', label: '점 z₀', presets: Z_PRESETS, preview: 'cnum' },
+    { k: 'cz0', type: 'text', label: '점 z₀', presets: [['i', 'i'], ['0', '0'], ['1', '1'], ['1+i', '1 + i'], ['-0.5i', '−0.5i'], ['3', '3 (원 밖)']], preview: 'cnum' },
     { k: 'ca', type: 'text', label: '원의 중심 a', presets: Z_PRESETS, preview: 'cnum' }, { k: 'crad', type: 'text', label: '원의 반지름 r' }],
   stages: () => [
     { id: 'contour', title: '경로와 점 z₀', panel: 'ccontour', md: String.raw`원 $C: |z - a| = r$를 반시계로 돕니다. $f$가 $C$와 그 안에서 해석적이면 $\oint_C f\,dz = 0$ (Cauchy 적분정리), $z_0$이 $C$ 안에 있으면 $\oint_C \frac{f(z)}{(z - z_0)^{n+1}}dz = \frac{2\pi i}{n!}f^{(n)}(z_0)$입니다.` },

@@ -235,6 +235,9 @@ window.STUDIO_SELFTEST = () => {
     set({ fz: '1/z', cOrder: 'thm', crad: '1' }); check(nz(S.R.ccauchy.val, [0, 2 * PI], 1e-9) && solutionText('ccauchy', S.good, S.R).includes('특이점'), '∮ dz/z = 2πi: 적분정리의 조건(해석적) 불성립');
     stage('deform'); check(shown() === 'cradius' && painted(), '반지름에 따른 적분값');
     set({ fz: '1/(z^2+1)', crad: '2' }); check(cabs(S.R.ccauchy.val) < 1e-8 && S.R.ccauchy.curve.every(([q, v]) => !isFinite(v[0]) || cabs(v) < 10), '∮ 1/(z²+1) dz = 0 (|z| = 2), 특이점을 지나는 반지름은 비움'); }
+  // 점검에서 찾은 것: 다항식 계수 π 다음의 x(\\pi x), Fourier–Bessel 급수의 Word 자동 그림
+  { reset({ f: 'x*(L-x)', prob: { eq: 'none', domain: 'interval' } }); TEX_UNKNOWN.clear(); blocksHtml(markupBlocks(solutionText('series', S.good, S.R))); check(!TEX_UNKNOWN.size, 'x(L − x)의 풀이 수식이 모두 표시됨(π x)');
+    reset({ f: '1 - (r/R)^2', L: '1', prob: { eq: 'none', domain: 'disk' } }); let ok = true; try { exportBlocks(); } catch { ok = false; } check(ok, 'Fourier–Bessel 급수 예제의 Word 출력(원판 부분합 그림)'); }
   // 15–18장
   { const nz = (a, b, t = 1e-6) => cabs(csub(a, b)) < t, go = (domain, patch) => reset({ ...patch, prob: { eq: 'complex', domain } });
     go('cseries', { an: '1' }); const r1 = S.R.cseries.Rad; set({ an: '1/n!' }); const ri = S.R.cseries.inf; set({ an: 'n!' }); const r0 = S.R.cseries.Rad; set({ an: '1/2^n' }); const r2 = S.R.cseries.Rad; set({ an: '(-1)^n/(2n)!' }); const rc = S.R.cseries.inf && $('err').hidden;
@@ -252,6 +255,7 @@ window.STUDIO_SELFTEST = () => {
     go('creal', { rtype: 'inf', rf: '1/(1+x^2)' }); check(near(S.R.creal.byRes, PI, 1e-8) && S.R.creal.agree && solutionText('creal', S.good, S.R).includes('\\pi'), '실적분: ∫ dx/(1+x²) = π');
     set({ rf: '1/(x^4+1)' }); check(near(S.R.creal.byRes, PI / Math.SQRT2, 1e-8) && solutionText('creal', S.good, S.R).includes('\\frac{\\pi}{\\sqrt{2}}'), '실적분: ∫ dx/(x⁴+1) = π/√2');
     set({ rtype: 'trig', rtrig: '1/(2+cos(x))' }); check(near(S.R.creal.byRes, 2 * PI / Math.sqrt(3), 1e-8) && S.R.creal.agree && solutionText('creal', S.good, S.R).includes('\\frac{2\\pi}{\\sqrt{3}}') && painted(), '실적분: ∫₀^2π dθ/(2+cos θ) = 2π/√3');
+    go('cmobius', {}); { const sel = document.querySelector('[data-preset="ma"]'); sel.value = '0|1|1|0'; fire(sel, 'change'); check(S.cfg.ma === '0' && S.cfg.mb === '1' && S.cfg.mc === '1' && S.cfg.md === '0' && $('err').hidden, 'Möbius 예제 고르기: 네 계수가 함께 바뀜(1/z)'); }
     go('cmobius', {}); const T = S.R.cmobius.T;
     check(nz(T([0, 1]), [0, 0]) && nz(T([0, 0]), [-1, 0]) && S.R.cmobius.fixed.every(f => nz(T(f), f, 1e-9)) && painted() && recipe().includes('17장'), 'Möbius: (z−i)/(z+i)는 i → 0, 0 → −1, 고정점 확인');
     stage('w'); check(shown() === 'cmobw' && painted(), 'Möbius: 원과 직선의 상');
